@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "tsx --test src/domain/match-setup.test.ts src/domain/match-engine.test.ts src/domain/match-selectors.test.ts src/domain/night-calls.test.ts src/infrastructure/game-repository.test.ts src/app/App.test.tsx src/app/use-match-session.test.tsx src/harness.smoke.test.ts src/ui/tokens.test.ts src/ui/primitives.test.tsx src/ui/choice-grid.test.tsx src/ui/feedback-components.test.tsx src/ui/progress-components.test.tsx",
+    "test": "tsx --test src/domain/match-setup.test.ts src/domain/match-engine.test.ts src/domain/match-selectors.test.ts src/domain/night-calls.test.ts src/infrastructure/game-repository.test.ts src/app/App.test.tsx src/app/use-match-session.test.tsx src/app/router.test.tsx src/harness.smoke.test.ts src/ui/tokens.test.ts src/ui/primitives.test.tsx src/ui/choice-grid.test.tsx src/ui/feedback-components.test.tsx src/ui/progress-components.test.tsx src/ui/slide-transition.test.tsx",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview"

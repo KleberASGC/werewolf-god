@@ -28,8 +28,8 @@ Estes itens já têm suas dependências concluídas:
 
 1. **P2-01 (ADV):** modelo `Slide`, deck da noite e commits; liberada por
    P0-02 e P0-03 e é o caminho crítico para o núcleo do guia.
-2. **P1-07 e P1-08 (ECO):** transição e shell/rotas, liberados por P1-01/P0-07;
-   podem avançar em paralelo.
+2. **P3-01, P3-02 e P3-04 (ECO):** Home/Biblioteca, Wizard e catálogo; podem
+   avançar em paralelo com P2-01, pois suas dependências estão concluídas.
 
 ## Fase 0 — Fundações
 
@@ -54,8 +54,8 @@ Estes itens já têm suas dependências concluídas:
 | P1-04 | `ConfirmSheet`, `AckStrip`, `ScriptCard`, `SecretCard` | M | ECO | P1-02 | ✅ Concluído |
 | P1-05 | `ProgressRail` e `PhaseStepper` | S | ECO | P1-02 | ✅ Concluído |
 | P1-06 | `TimerRing` | S | ECO | P1-02 | ✅ Concluído |
-| P1-07 | `SlideTransition` e política de movimento | S | ECO | P1-01 | ⬜ Pendente |
-| P1-08 | Hash router e `AppShell` | M | ECO | P0-07 | ⬜ Pendente |
+| P1-07 | `SlideTransition` e política de movimento | S | ECO | P1-01 | ✅ Concluído |
+| P1-08 | Hash router e `AppShell` | M | ECO | P0-07 | ✅ Concluído |
 
 ## Fase 2 — Núcleo do guia
 
@@ -174,6 +174,19 @@ Estes itens já têm suas dependências concluídas:
   limitado ao intervalo e sem anúncios contínuos. A galeria exibe os
   componentes nos três temas. Testes cobrem navegação apenas para trás,
   estado atual, ausência de controles no stepper e renderização do timer.
+- **P1-07:** `src/ui/slide-transition.tsx` anima slides com direção de avanço
+  ou retorno usando Motion; `useReducedMotion` desativa o movimento quando o
+  sistema solicita movimento reduzido, e `disableAnimation` permite testes
+  determinísticos. O teste cobre troca de slide sem animação.
+- **P1-08:** `src/app/router.ts` interpreta rotas hash sem dependência externa;
+  `AppShell` atualiza a rota em `hashchange`, lê a rota do hash ao montar (e
+  portanto preserva o endereço após refresh), aplica o tema às telas novas e
+  sincroniza `theme-color`. `#/` e `#/legacy` mantêm o app legado acessível sem
+  aplicar nele o reset do novo design system; `#/design` existe só em
+  desenvolvimento. As rotas das telas ainda não implementadas exibem
+  placeholders até suas fases. Testes cobrem parsing, IDs, fallback para Home,
+  rota dev e montagem do legado.
+  `npm test` passou com 198 testes; `npm run build` passou.
 
 ## Atualização do roadmap
 

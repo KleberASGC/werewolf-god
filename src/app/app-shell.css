@@ -1,0 +1,117 @@
+.app-shell-root {
+  min-height: 100vh;
+}
+
+.app-shell-header {
+  color: var(--text);
+  background: var(--bg);
+}
+
+.app-shell-content {
+  min-height: calc(100vh - 64px);
+  color: var(--text);
+  background: var(--bg);
+}
+
+.app-shell-header {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px max(24px, calc((100% - 1120px) / 2));
+  border-bottom: 1px solid var(--line);
+}
+
+.app-shell-header a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.app-shell-header a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.app-shell-header__brand {
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.app-shell-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  font-size: 14px;
+}
+
+.app-shell-header__theme {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.app-shell-header__theme select {
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.app-shell-header a:focus-visible,
+.app-shell-header select:focus-visible,
+.app-shell-placeholder a:focus-visible {
+  outline: 3px solid var(--info);
+  outline-offset: 3px;
+}
+
+.app-shell-placeholder {
+  width: min(100% - 48px, 720px);
+  margin: 64px auto;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.app-shell-placeholder__eyebrow {
+  color: var(--text-muted);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.app-shell-placeholder h1 {
+  margin: 8px 0 16px;
+  font-size: clamp(32px, 6vw, 48px);
+}
+
+.app-shell-placeholder a {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .app-shell-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 16px 24px;
+  }
+
+  .app-shell-header nav {
+    order: 1;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .app-shell-header__theme {
+    margin-left: auto;
+  }
+}
