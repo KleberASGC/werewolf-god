@@ -1,8 +1,6 @@
-import {
-  appearsAsWerewolfToSeer,
-  NIGHT_ROLE_ORDER,
-  type NightRole,
-} from "./ruleset-v1";
+import { NIGHT_ROLE_ORDER, type NightRole } from "./ruleset-v1";
+import { getNightActionError } from "./night-calls";
+import { getMentalistResult, getSeerResult, getVoteTally } from "./match-selectors";
 import { shuffleOrder, type RandomSource } from "./match-setup";
 import type {
   MatchHistoryEntry,
@@ -43,31 +41,6 @@ function getNightSchedule(match: MatchState, round: number): NightRole[] {
   );
 }
 
-function getNightRoleForAction(action: NightAction): NightRole {
-  switch (action.kind) {
-    case "werewolf-attack":
-      return "werewolf";
-    case "bodyguard-protect":
-      return "bodyguard";
-    case "witch":
-      return "witch";
-    case "seer-investigate":
-      return "seer";
-    case "revealer-denounce":
-      return "revealer";
-    case "spellcaster-silence":
-      return "spellcaster";
-    case "cupid-link":
-      return "cupid";
-    case "hooker-sleep":
-      return "hooker";
-    case "mentalist-compare":
-      return "mentalist";
-    case "priest-protect":
-      return "priest";
-  }
-}
-
 function validateLivingTarget(match: MatchState, targetId: string): MatchPlayer {
   const target = getPlayer(match, targetId);
   if (target.status !== "alive") {
@@ -81,113 +54,9 @@ function validateNightAction(
   role: NightRole,
   action: NightAction,
 ): void {
-  if (getNightRoleForAction(action) !== role) {
-    throw new Error("A ação registrada não corresponde à função chamada.");
-  }
-
-  switch (action.kind) {
-    case "werewolf-attack": {
-      const target = validateLivingTarget(match, action.targetId);
-      if (target.role === "werewolf") {
-        throw new Error("Os Lobisomens não podem escolher outro Lobisomem como alvo.");
-      }
-      break;
-    }
-    case "bodyguard-protect": {
-      validateLivingTarget(match, action.targetId);
-      if (action.targetId === match.lastBodyguardTargetId) {
-        throw new Error("O Guarda-costas não pode repetir o alvo da noite anterior.");
-      }
-      break;
-    }
-    case "witch": {
-      const protectTargetId = action.protectTargetId;
-      const eliminateTargetId = action.eliminateTargetId;
-      const usesProtection = protectTargetId !== undefined;
-      const usesElimination = eliminateTargetId !== undefined;
-      if (!usesProtection && !usesElimination) {
-        throw new Error("A Bruxa precisa escolher ao menos um poder ou não registrar ação.");
-      }
-      if (usesProtection && match.witchResources.protectionUsed) {
-        throw new Error("O uso de proteção da Bruxa já foi gasto nesta partida.");
-      }
-      if (usesElimination && match.witchResources.eliminationUsed) {
-        throw new Error("O uso de eliminação da Bruxa já foi gasto nesta partida.");
-      }
-      if (usesProtection) {
-        validateLivingTarget(match, protectTargetId);
-      }
-      if (usesElimination) {
-        const target = validateLivingTarget(match, eliminateTargetId);
-        if (target.role === "witch") {
-          throw new Error("A Bruxa não pode eliminar alguém do próprio grupo.");
-        }
-      }
-      if (usesProtection && protectTargetId === eliminateTargetId) {
-        throw new Error("A Bruxa deve escolher alvos diferentes para os dois poderes.");
-      }
-      break;
-    }
-    case "seer-investigate": {
-      const target = validateLivingTarget(match, action.targetId);
-      if (target.role === "seer") {
-        throw new Error("A Vidente não pode investigar alguém do próprio grupo.");
-      }
-      break;
-    }
-    case "revealer-denounce": {
-      const target = validateLivingTarget(match, action.targetId);
-      const revealer = match.players.find((player) => player.role === "revealer");
-      if (target.id === revealer?.id) {
-        throw new Error("O Denunciador não pode escolher a si mesmo.");
-      }
-      break;
-    }
-    case "spellcaster-silence": {
-      validateLivingTarget(match, action.targetId);
-      if (action.targetId === match.lastSpellcasterTargetId) {
-        throw new Error("O Conjurador não pode repetir o alvo em dias consecutivos.");
-      }
-      break;
-    }
-    case "hooker-sleep": {
-      const target = validateLivingTarget(match, action.targetId);
-      const hooker = match.players.find((player) => player.role === "hooker");
-      if (target.id === hooker?.id) {
-        throw new Error("A Quenga não pode escolher a si mesma.");
-      }
-      break;
-    }
-    case "mentalist-compare": {
-      validateLivingTarget(match, action.firstTargetId);
-      validateLivingTarget(match, action.secondTargetId);
-      const mentalist = match.players.find((player) => player.role === "mentalist");
-      if (action.firstTargetId === action.secondTargetId) {
-        throw new Error("O Mentalista deve escolher dois jogadores diferentes.");
-      }
-      if (action.firstTargetId === mentalist?.id || action.secondTargetId === mentalist?.id) {
-        throw new Error("O Mentalista não pode escolher a si mesmo.");
-      }
-      break;
-    }
-    case "cupid-link": {
-      if (match.round !== 1 || match.cupidLinkedPlayerIds) {
-        throw new Error("O Cupido só pode escolher o par na primeira noite.");
-      }
-      validateLivingTarget(match, action.firstTargetId);
-      validateLivingTarget(match, action.secondTargetId);
-      if (action.firstTargetId === action.secondTargetId) {
-        throw new Error("O Cupido deve escolher dois jogadores diferentes.");
-      }
-      break;
-    }
-    case "priest-protect": {
-      validateLivingTarget(match, action.targetId);
-      if (match.priestProtectionUsed) {
-        throw new Error("O poder de proteção do Padre já foi usado nesta partida.");
-      }
-      break;
-    }
+  const error = getNightActionError(match, role, action);
+  if (error) {
+    throw new Error(error);
   }
 }
 
@@ -211,10 +80,6 @@ function determineWinner(players: MatchPlayer[]): WinningTeam | undefined {
     return "werewolves";
   }
   return undefined;
-}
-
-function isWerewolfTeam(player: MatchPlayer): boolean {
-  return player.role === "werewolf";
 }
 
 function appendHistory(
@@ -418,25 +283,10 @@ export function resolveNight(match: MatchState): NightResolution {
 
   const protectionTargetIds = new Set<string>();
   const attacks: Array<{ role: "werewolf" | "witch" | "revealer"; targetId: string }> = [];
-  const investigations = match.night.actions.flatMap((record) => {
-    if (record.action.kind === "seer-investigate") {
-      const target = getPlayer(match, record.action.targetId);
-      return [{ targetId: target.id, isWerewolf: appearsAsWerewolfToSeer(target.role) }];
-    }
-    return [];
-  });
-  const mentalistComparisons = match.night.actions.flatMap((record) => {
-    if (record.action.kind === "mentalist-compare") {
-      const firstTarget = getPlayer(match, record.action.firstTargetId);
-      const secondTarget = getPlayer(match, record.action.secondTargetId);
-      return [{
-        firstTargetId: firstTarget.id,
-        secondTargetId: secondTarget.id,
-        sameTeam: isWerewolfTeam(firstTarget) === isWerewolfTeam(secondTarget),
-      }];
-    }
-    return [];
-  });
+  const seerResult = getSeerResult(match);
+  const investigations = seerResult ? [seerResult] : [];
+  const mentalistResult = getMentalistResult(match);
+  const mentalistComparisons = mentalistResult ? [mentalistResult] : [];
   let witchProtectionUsed = false;
   let witchEliminationUsed = false;
   let priestProtectionUsed = false;
@@ -780,15 +630,7 @@ export function isVotingDecided(match: MatchState): boolean {
   const remainingVotes = order.length - votes.length;
   if (remainingVotes <= 0) return votes.length === order.length;
 
-  const counts: Record<string, number> = {};
-  let annulVotes = 0;
-  for (const vote of votes) {
-    if (vote.choice.kind === "annul") {
-      annulVotes += 1;
-    } else {
-      counts[vote.choice.playerId] = (counts[vote.choice.playerId] ?? 0) + 1;
-    }
-  }
+  const { counts, annulVotes } = getVoteTally(votes);
 
   if (annulVotes > order.length / 2) return true;
 
@@ -819,15 +661,7 @@ export function resolveVoting(match: MatchState): VoteResolution {
     throw new Error("A votação ainda não tem resultado definido.");
   }
 
-  const counts: Record<string, number> = {};
-  let annulVotes = 0;
-  for (const vote of match.voting.votes) {
-    if (vote.choice.kind === "annul") {
-      annulVotes += 1;
-    } else {
-      counts[vote.choice.playerId] = (counts[vote.choice.playerId] ?? 0) + 1;
-    }
-  }
+  const { counts, annulVotes } = getVoteTally(match.voting.votes);
 
   const tally = [
     ...Object.entries(counts).map(([key, count]) => ({ key, count })),
@@ -887,6 +721,10 @@ export function resolveVoting(match: MatchState): VoteResolution {
     outcome,
     annulVotes,
     counts,
+    votes: match.voting.votes.map((vote) => ({
+      ...vote,
+      choice: { ...vote.choice },
+    })),
     ...(exiledPlayerId ? { exiledPlayerId } : {}),
     ...(linkedEliminatedPlayerIds.length ? { linkedEliminatedPlayerIds } : {}),
   };

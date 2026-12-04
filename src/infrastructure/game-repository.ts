@@ -1,5 +1,5 @@
 import type { Game } from "../domain/game";
-import type { MatchState } from "../domain/match";
+import type { MatchPhase, MatchState } from "../domain/match";
 import { NIGHT_ROLE_ORDER, ROLE_IDS, RULESET_V1_ID } from "../domain/ruleset-v1";
 
 const DATABASE_NAME = "werewolf-god";
@@ -22,6 +22,13 @@ export interface GameBackup {
   version: typeof BACKUP_VERSION;
   exportedAt: string;
   games: GameBackupEntry[];
+}
+
+export interface MatchSummary {
+  gameId: string;
+  phase: MatchPhase | "incompatible";
+  round: number;
+  updatedAt?: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -91,6 +98,14 @@ function isActionRecord(value: unknown): boolean {
   return isRecord(value) && isOneOf(value.role, NIGHT_ROLE_ORDER) && isAction(value.action);
 }
 
+function isVoteRecord(value: unknown): boolean {
+  return isRecord(value) &&
+    typeof value.voterId === "string" &&
+    isRecord(value.choice) &&
+    (value.choice.kind === "annul" ||
+      (value.choice.kind === "player" && typeof value.choice.playerId === "string"));
+}
+
 function isHistoryEntry(value: unknown): boolean {
   if (!isRecord(value) || !Number.isInteger(value.round)) return false;
   if (value.type === "night-resolved") {
@@ -117,7 +132,9 @@ function isHistoryEntry(value: unknown): boolean {
     Object.values(value.counts).every((count) => Number.isInteger(count)) &&
     isOptionalString(value.exiledPlayerId) &&
     (value.linkedEliminatedPlayerIds === undefined ||
-      isStringArray(value.linkedEliminatedPlayerIds));
+      isStringArray(value.linkedEliminatedPlayerIds)) &&
+    (value.votes === undefined ||
+      (Array.isArray(value.votes) && value.votes.every(isVoteRecord)));
 }
 
 function isPlayerIdPair(value: unknown, players: unknown[]): boolean {
@@ -449,6 +466,80 @@ export async function listGames(): Promise<Game[]> {
 
     transaction.onabort = () => {
       reject(transaction.error ?? new Error("A leitura das partidas foi interrompida."));
+    };
+  });
+}
+
+export async function listMatchSummaries(): Promise<MatchSummary[]> {
+  const database = await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction([GAME_STORE, MATCH_STORE], "readonly");
+    const gamesRequest = transaction.objectStore(GAME_STORE).getAll();
+    const matchesRequest = transaction.objectStore(MATCH_STORE).getAll();
+    let games: Game[] = [];
+    let matches: unknown[] = [];
+
+    gamesRequest.onsuccess = () => {
+      const savedGames: unknown[] = gamesRequest.result;
+      if (!savedGames.every(isGame)) {
+        reject(new Error("Há dados de partida inválidos no armazenamento local."));
+        return;
+      }
+      games = savedGames;
+    };
+    matchesRequest.onsuccess = () => {
+      matches = matchesRequest.result;
+    };
+
+    gamesRequest.onerror = () => {
+      reject(gamesRequest.error ?? new Error("Não foi possível carregar as partidas."));
+    };
+    matchesRequest.onerror = () => {
+      reject(matchesRequest.error ?? new Error("Não foi possível carregar o progresso."));
+    };
+    transaction.oncomplete = () => {
+      const matchesById = new Map<string, unknown>();
+      for (const saved of matches) {
+        if (isRecord(saved) && typeof saved.id === "string") {
+          matchesById.set(saved.id, saved);
+        }
+      }
+
+      resolve(games
+        .map((game): MatchSummary => {
+          const saved = matchesById.get(game.id);
+          if (saved === undefined) {
+            return {
+              gameId: game.id,
+              phase: "prepared",
+              round: 0,
+              updatedAt: game.updatedAt,
+            };
+          }
+          if (!isRecord(saved) || saved.version !== MATCH_FORMAT_VERSION ||
+              !isMatch(saved.match) || saved.match.id !== game.id) {
+            return {
+              gameId: game.id,
+              phase: "incompatible",
+              round: 0,
+              updatedAt: game.updatedAt,
+            };
+          }
+          return {
+            gameId: game.id,
+            phase: saved.match.phase,
+            round: saved.match.round,
+            updatedAt: game.updatedAt,
+          };
+        })
+        .sort((left, right) => (right.updatedAt ?? "").localeCompare(left.updatedAt ?? "")));
+    };
+    transaction.onerror = () => {
+      reject(transaction.error ?? new Error("Não foi possível carregar os resumos das partidas."));
+    };
+    transaction.onabort = () => {
+      reject(transaction.error ?? new Error("A leitura dos resumos das partidas foi interrompida."));
     };
   });
 }

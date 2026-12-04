@@ -10,7 +10,7 @@ Adicionar ou alterar uma ficha não muda o jogo automaticamente: depois de
 definir as regras, peça a implementação para atualizar o conjunto aprovado,
 o motor, a interface e os testes necessários.
 O campo **Texto impresso na carta** registra a descrição exata exibida no
-componente `ROLE_SUMMARIES` do catálogo do aplicativo.
+componente `ROLE_SUMMARIES` (em `src/content/roles.ts`) do catálogo do aplicativo.
 
 ## Personagens atuais
 

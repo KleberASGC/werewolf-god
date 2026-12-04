@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { version as packageVersion, codename as releaseCodename } from "../../package.json";
 import {
   awakenCursed,
@@ -18,19 +18,18 @@ import {
   startVoting,
   skipVoting,
   submitNightCall,
-  updateDiscussionClock,
 } from "../domain/match-engine";
 import type {
   MatchPlayer,
   MatchState,
   NightAction,
-  NightHistoryEntry,
   VoteChoice,
   VoteHistoryEntry,
 } from "../domain/match";
 import { createMatch, type PlayerInput } from "../domain/match-setup";
+import { describeNightCall, type NightCallSlotId } from "../domain/night-calls";
+import { getLatestNight, getSeerResult, getSilencedPlayerId } from "../domain/match-selectors";
 import {
-  appearsAsWerewolfToSeer,
   ROLE_IDS,
   ROLE_LABELS,
   type NightRole,
@@ -48,272 +47,16 @@ import {
   saveGameAndMatch,
   saveMatch,
 } from "../infrastructure/game-repository";
+import { INITIAL_ROLE_COUNTS, ROLE_FACTIONS, ROLE_MORE_INFO, ROLE_SUMMARIES } from "../content/roles";
+import { RoleIllustration } from "../ui/RoleEmblem";
+import { errorMessage, getRoleCounts, playerName } from "./app-helpers";
+import { GameEditor } from "./GameEditor";
+import { PlayerRoster } from "./PlayerRoster";
+import { RoleCountGroups } from "./RoleCountGroups";
+import { VoteOutcome } from "./VoteOutcome";
+import { useMatchSession } from "./use-match-session";
 
-const INITIAL_ROLE_COUNTS: Record<RoleId, number> = {
-  werewolf: 1,
-  bodyguard: 1,
-  witch: 1,
-  seer: 1,
-  revealer: 0,
-  lycan: 0,
-  cursed: 0,
-  spellcaster: 0,
-  cupid: 0,
-  hooker: 0,
-  mentalist: 0,
-  priest: 0,
-  villager: 1,
-};
 const RELEASE_LABEL = `v${packageVersion} · ${releaseCodename}`;
-const ROLE_DESCRIPTIONS: Record<RoleId, string> = {
-  werewolf: "À noite, os Lobisomens vivos escolhem em consenso um jogador que não seja Lobisomem para eliminar.",
-  bodyguard: "Protege uma pessoa de ataques noturnos. Não pode proteger o mesmo alvo em noites consecutivas.",
-  witch: "Compartilha um uso de proteção e um de eliminação durante toda a partida; ambos são opcionais.",
-  seer: "Investiga uma pessoa por noite e descobre apenas se ela aparece como Lobisomem.",
-  revealer: "Toda noite pode denunciar uma pessoa viva. Se o alvo for Lobisomem, o alvo morre; se não for, o Denunciador morre.",
-  lycan: "Faz parte dos Aldeões, mas aparece como Lobisomem para a Vidente.",
-  cursed: "Começa como Aldeão. Uma eliminação pelos Lobisomens deixa a conversão pendente; o moderador a efetiva ao despertá-lo discretamente na noite seguinte.",
-  spellcaster: "Silencia um jogador durante todo o dia seguinte, não podendo repetir o alvo em dias consecutivos.",
-  hooker: "À noite, pode dormir com outro jogador. Evita o ataque dos Lobisomens quando é o alvo, mas pode morrer junto com quem escolheu.",
-  mentalist: "A cada noite, aponta para dois jogadores vivos e descobre se pertencem ao mesmo time.",
-  priest: "Uma vez por partida, protege soberanamente um jogador vivo de todas as eliminações daquela noite.",
-  cupid: "Na primeira noite, escolhe dois jogadores conectados. Se um deles for eliminado, o outro também será eliminado.",
-  villager: "Não tem ação noturna; participa da discussão e vota para eliminar Lobisomens.",
-};
-const ROLE_SUMMARIES: Record<RoleId, string> = {
-  werewolf: "Todas as noites, acorde junto com os outros Lobisomens e escolha um jogador para eliminar.",
-  bodyguard: "Todas as noites, escolha um jogador que não possa ser eliminado naquela noite.",
-  witch: "Você pode optar por salvar e/ou eliminar um jogador à noite, uma única vez por jogo.",
-  seer: "Todas as noites, escolha um jogador para descobrir se ele é um Aldeão ou um Lobisomem.",
-  revealer: "Todas as noites, você pode optar por denunciar um jogador. Se esse jogador for um Lobisomem, ele é eliminado. Se não for, você é eliminado.",
-  lycan: "Você é um Aldeão, mas, aos olhos do Vidente, parece ser um Lobisomem.",
-  cursed: "Você faz parte da Facção dos Aldeões, a menos que seja alvo de eliminação pelos Lobisomens; nesse caso, você se torna um Lobisomem.",
-  spellcaster: "Todas as noites, escolha um jogador que não poderá falar no dia seguinte.",
-  hooker: "Todas as noites, você pode optar por dormir com um jogador. Se esse jogador for um lobisomem, você é eliminada. Se não for: e os lobisomens tentarem te atacar então ninguém morre porque você não estava em casa; se os lobisomens atacarem o jogador que você optou por dormir, morrem vocês dois.",
-  mentalist: "Todas as noites, escolha dois jogadores para descobrir se fazem parte do mesmo time.",
-  priest: "Uma vez por partida, escolha um jogador para ser protegido. Esse jogador não pode ser eliminado durante a noite.",
-  cupid: "Na primeira noite, escolha dois jogadores para ficarem conectados. Se um deles for eliminado, o outro também será eliminado.",
-  villager: "Encontre os Lobisomens e elimine-os.",
-};
-const ROLE_MORE_INFO: Partial<Record<RoleId, readonly string[]>> = {
-  werewolf: [
-    "Proteção do Guarda-costas ou da Bruxa bloqueia o ataque.",
-    "Se atacar o Amaldiçoado sem proteção e a Bruxa não o atacar, ele sobrevive com conversão pendente. Se a Bruxa também o atacar, ele morre sem conversão.",
-  ],
-  bodyguard: [
-    "Protege de ataques dos Lobisomens, da Bruxa e do Denunciador; não impede exílio nem pode repetir o mesmo alvo em noites seguidas.",
-    "Proteger o Amaldiçoado impede que a conversão fique pendente.",
-  ],
-  witch: [
-    "Cada poder só pode ser usado uma vez; o uso é consumido mesmo se for bloqueado ou redundante. Se usar ambos, escolha alvos diferentes.",
-    "Se atacar o Amaldiçoado na mesma noite que os Lobisomens, ele morre sem conversão. Proteção bloqueia os ataques.",
-  ],
-  seer: [
-    "Não pode investigar outra Vidente. O Lycan aparece como Lobisomem, embora pertença aos Aldeões.",
-    "O Amaldiçoado só aparece como Lobisomem depois de ser despertado, quando a conversão se efetiva.",
-  ],
-  revealer: [
-    "Denunciar um Lobisomem desprotegido o elimina; se o alvo não for Lobisomem, o Denunciador morre, a menos que esteja protegido.",
-    "Proteger o alvo denunciado não salva o Denunciador.",
-  ],
-  spellcaster: [
-    "Não pode silenciar o mesmo alvo em dias seguidos. O alvo continua votando, mas sem falar.",
-    "O silenciamento não bloqueia ações noturnas e continua valendo no dia seguinte mesmo se o alvo for eliminado naquela noite.",
-  ],
-  hooker: [
-    "Se não escolher ninguém, permanece em casa. Se escolher um Lobisomem, morre, a menos que esteja protegida; essa escolha não elimina o Lobisomem.",
-    "Se escolher alguém que não seja Lobisomem, o ataque dos Lobisomens contra a Quenga não elimina ninguém. Se atacarem a pessoa escolhida, ambas são alvos, mas cada uma pode ser protegida independentemente.",
-    "Somente ataques dos Lobisomens contra a pessoa escolhida causam morte conjunta. Outras ações contra essa pessoa a afetam normalmente, sem transferir o efeito à Quenga.",
-  ],
-  mentalist: [
-    "Não pode escolher a si mesmo nem repetir o mesmo jogador duas vezes na ação.",
-    "Um Amaldiçoado conta como Aldeão até ser despertado com os Lobisomens; depois conta como Lobisomem.",
-  ],
-  priest: [
-    "A proteção é opcional e só pode ser usada uma vez por partida.",
-    "O alvo não morre naquela noite por qualquer eliminação noturna, mas a proteção não impede exílio diurno.",
-  ],
-  cupid: [
-    "Pode escolher a si próprio uma vez. O Cupido e o mestre conhecem o par; os jogadores conectados não são informados.",
-    "Se uma proteção bloquear a eliminação do alvo, nenhum dos dois morre por essa ação. Se o alvo morrer e o par estiver protegido, somente o alvo morre.",
-    "O vínculo também elimina o par quando um dos conectados é exilado por votação.",
-    "Se o par estiver conectado ao Amaldiçoado, o ataque dos Lobisomens deixa a conversão pendente até o despertar; se o vínculo o eliminar antes disso, a conversão é cancelada.",
-  ],
-};
-const ROLE_FACTIONS: Record<RoleId, string> = {
-  werewolf: "Facção dos Lobisomens",
-  bodyguard: "Facção dos Aldeões",
-  witch: "Facção dos Aldeões",
-  seer: "Facção dos Aldeões",
-  revealer: "Facção dos Aldeões",
-  lycan: "Facção dos Aldeões",
-  cursed: "Aldeões; Lobisomens se convertido",
-  spellcaster: "Facção dos Aldeões",
-  cupid: "Facção dos Aldeões",
-  hooker: "Facção dos Aldeões",
-  mentalist: "Facção dos Aldeões",
-  priest: "Facção dos Aldeões",
-  villager: "Facção dos Aldeões",
-};
-const ROLE_TEAMS = [
-  { id: "werewolves", label: "Time dos Lobisomens", roles: ["werewolf"] },
-  {
-    id: "villagers",
-    label: "Time dos Aldeões",
-    roles: ["bodyguard", "witch", "seer", "revealer", "lycan", "cursed", "spellcaster", "cupid", "hooker", "mentalist", "priest", "villager"],
-  },
-] as const satisfies readonly { id: string; label: string; roles: readonly RoleId[] }[];
-
-function RoleCountField({
-  role,
-  value,
-  onChange,
-}: {
-  role: RoleId;
-  value: number;
-  onChange: (value: number) => void;
-}) {
-  const inputId = useId();
-
-  return (
-    <div className="role-count">
-      <label htmlFor={inputId}>{ROLE_LABELS[role]}</label>
-      <details className="role-info">
-        <summary aria-label={`Informações sobre ${ROLE_LABELS[role]}`}>i</summary>
-        <span>{ROLE_DESCRIPTIONS[role]}</span>
-      </details>
-      <input
-        id={inputId}
-        aria-label={`Quantidade de ${ROLE_LABELS[role]}`}
-        max={role === "cursed" || role === "revealer" || role === "cupid" || role === "hooker" || role === "mentalist" || role === "priest" ? 1 : 75}
-        min={0}
-        onChange={(event) => onChange(Number(event.target.value))}
-        type="number"
-        value={value}
-      />
-    </div>
-  );
-}
-
-function RoleCountGroups({
-  roleCounts,
-  onChange,
-}: {
-  roleCounts: Record<RoleId, number>;
-  onChange: (role: RoleId, value: number) => void;
-}) {
-  return (
-    <>
-      {ROLE_TEAMS.map((team) => (
-        <fieldset className="role-team" key={team.id}>
-          <legend>{team.label}</legend>
-          <div className="role-counts">
-            {team.roles.map((role) => (
-              <RoleCountField
-                key={role}
-                onChange={(value) => onChange(role, value)}
-                role={role}
-                value={roleCounts[role]}
-              />
-            ))}
-          </div>
-        </fieldset>
-      ))}
-    </>
-  );
-}
-
-function RoleIllustration({ role }: { role: RoleId }) {
-  return (
-    <svg aria-hidden="true" className={`role-illustration role-illustration-${role}`} viewBox="0 0 120 120">
-      {role === "werewolf" && (
-        <>
-          <path d="m29 47-8-29 28 15c7-3 15-3 22 0l28-15-8 29c7 10 8 24 1 36-8 15-20 23-32 23S36 98 28 83c-7-12-6-26 1-36Z" />
-          <path d="m39 60 12 4m30-4-12 4M48 78l12 5 12-5" />
-        </>
-      )}
-      {role === "bodyguard" && (
-        <>
-          <path d="M60 13 96 27v27c0 25-15 43-36 54C39 97 24 79 24 54V27l36-14Z" />
-          <path d="M60 34v48M42 58h36" />
-        </>
-      )}
-      {role === "witch" && (
-        <>
-          <path d="m23 72 69-2-20-18-8-34-20 30-21 24Z" />
-          <path d="M20 78c12-8 26-8 40-3 14 5 28 5 40-2-7 18-21 27-40 27S27 91 20 78Z" />
-          <path d="m85 23 3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8Z" />
-        </>
-      )}
-      {role === "seer" && (
-        <>
-          <path d="M13 60s17-28 47-28 47 28 47 28-17 28-47 28-47-28-47-28Z" />
-          <circle cx="60" cy="60" r="15" />
-          <circle cx="60" cy="60" r="5" />
-        </>
-      )}
-      {role === "revealer" && (
-        <>
-          <path d="M17 60s16-27 43-27 43 27 43 27-16 27-43 27-43-27-43-27Z" />
-          <circle cx="60" cy="60" r="13" />
-          <path d="M60 52v11m0 8h.1M91 25l4 9 10 1-8 7 2 10-8-5-9 5 3-10-8-7 10-1 4-9Z" />
-        </>
-      )}
-      {role === "lycan" && (
-        <>
-          <path d="M77 18c-6 7-10 17-10 28 0 24 19 43 43 43 2 0 4 0 6-.4-8 17-26 29-46 29-28 0-51-23-51-51 0-27 21-49 48-51-1 1-1 2-1 2Z" />
-          <path d="m91 24 3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8Z" />
-        </>
-      )}
-      {role === "cursed" && (
-        <>
-          <path d="M78 17c-25 2-43 23-43 48 0 25 20 45 45 45 11 0 21-4 29-11-6 2-12 3-18 2-24-3-41-24-38-48 2-16 12-29 25-36Z" />
-          <path d="m27 36 4 9 10 1-8 7 2 10-8-5-9 5 3-10-8-7 10-1 4-9Z" />
-        </>
-      )}
-      {role === "hooker" && (
-        <>
-          <path d="M22 78h76M28 66v27m64-27v27M28 70h64V52H38v18" />
-          <circle cx="49" cy="43" r="8" />
-          <path d="M57 45h27m-13-7 7 7-7 7M91 21l3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8Z" />
-        </>
-      )}
-      {role === "spellcaster" && (
-        <>
-          <circle cx="60" cy="60" r="43" />
-          <circle cx="45" cy="49" r="3" />
-          <circle cx="75" cy="49" r="3" />
-          <path d="m51 69 18 16m0-16L51 85" />
-        </>
-      )}
-      {role === "cupid" && (
-        <>
-          <path d="M60 99 24 65C1 43 15 20 36 23c11 1 19 10 24 20 5-10 13-19 24-20 21-3 35 20 12 42L60 99Z" />
-          <path d="m23 47 19 4m-9-10-10 10 10 10m64-14-19 4m9-10 10 10-10 10" />
-        </>
-      )}
-      {role === "villager" && (
-        <>
-          <circle cx="60" cy="43" r="20" />
-          <path d="M22 104c3-24 18-37 38-37s35 13 38 37H22Z" />
-          <path d="M45 77h30" />
-        </>
-      )}
-      {role === "priest" && (
-        <>
-          <circle cx="60" cy="43" r="20" />
-          <path d="M22 104c3-24 18-37 38-37s35 13 38 37H22Z" />
-          <path d="M60 20v30M45 35h30" />
-          <circle cx="60" cy="35" r="8" />
-        </>
-      )}
-    </svg>
-  );
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Ocorreu um erro inesperado.";
-}
 
 function makeMatch(game: Game, roleCounts: Record<RoleId, number>, dayDurationMinutes: number) {
   return createMatch({
@@ -323,31 +66,6 @@ function makeMatch(game: Game, roleCounts: Record<RoleId, number>, dayDurationMi
     roleCounts,
     dayDurationMinutes,
   });
-}
-
-function getRoleCounts(players: MatchPlayer[]): Record<RoleId, number> {
-  return players.reduce<Record<RoleId, number>>((counts, player) => {
-    counts[player.convertedFromCursed ? "cursed" : player.role] += 1;
-    return counts;
-  }, {
-    werewolf: 0,
-    bodyguard: 0,
-    witch: 0,
-    seer: 0,
-    revealer: 0,
-    lycan: 0,
-    cursed: 0,
-    spellcaster: 0,
-    cupid: 0,
-    hooker: 0,
-    mentalist: 0,
-    priest: 0,
-    villager: 0,
-  });
-}
-
-function playerName(match: MatchState, playerId: string): string {
-  return match.players.find((player) => player.id === playerId)?.name ?? "Participante";
 }
 
 function formatVoteAnnouncement(match: MatchState, entry?: VoteHistoryEntry): string {
@@ -489,55 +207,35 @@ function NightActionForm({
   );
   const [error, setError] = useState("");
 
-  function isAllowedTarget(player: MatchPlayer, targetRole: NightRole, otherTargetId = ""): boolean {
-    if (player.status !== "alive" || player.id === otherTargetId) return false;
-    if (targetRole === "werewolf") return player.role !== "werewolf";
-    if (targetRole === "seer") return player.role !== "seer";
-    if (targetRole === "revealer") {
-      return player.id !== match.players.find((candidate) => candidate.role === "revealer")?.id;
-    }
-    if (targetRole === "hooker") {
-      return player.id !== match.players.find((candidate) => candidate.role === "hooker")?.id;
-    }
-    if (targetRole === "mentalist") {
-      return player.id !== match.players.find((candidate) => candidate.role === "mentalist")?.id;
-    }
-    if (targetRole === "bodyguard") return player.id !== match.lastBodyguardTargetId;
-    if (targetRole === "spellcaster") return player.id !== match.lastSpellcasterTargetId;
-    return true;
+  const description = describeNightCall(match, role, {
+    target: targetId,
+    first: targetId,
+    second: secondTargetId,
+    protect: protectTargetId,
+    eliminate: eliminateTargetId,
+  });
+
+  function findSlot(slotId: NightCallSlotId) {
+    return description.slots.find((slot) => slot.id === slotId);
   }
 
-  function unavailableReason(player: MatchPlayer, targetRole: NightRole, otherTargetId = ""): string {
-    if (player.status === "dead") return "Eliminado";
-    if (player.status === "exiled") return "Exilado";
-    if (player.id === otherTargetId) {
-      return targetRole === "cupid"
-        ? "Escolha outra pessoa para formar o par"
-        : targetRole === "mentalist"
-          ? "Escolha outro jogador para comparar"
-          : "Escolha outro alvo para usar os dois poderes";
-    }
-    if (targetRole === "werewolf" && player.role === "werewolf") return "Não pode escolher outro Lobisomem";
-    if (targetRole === "seer" && player.role === "seer") return "Não pode investigar alguém do próprio grupo";
-    if (
-      targetRole === "revealer" &&
-      player.id === match.players.find((candidate) => candidate.role === "revealer")?.id
-    ) return "O Denunciador não pode escolher a si mesmo";
-    if (
-      targetRole === "hooker" &&
-      player.id === match.players.find((candidate) => candidate.role === "hooker")?.id
-    ) return "A Quenga não pode escolher a si mesma";
-    if (
-      targetRole === "mentalist" &&
-      player.id === match.players.find((candidate) => candidate.role === "mentalist")?.id
-    ) return "O Mentalista não pode escolher a si mesmo";
-    if (targetRole === "bodyguard" && player.id === match.lastBodyguardTargetId) return "Protegido na noite anterior";
-    if (targetRole === "spellcaster" && player.id === match.lastSpellcasterTargetId) return "Silenciado no dia anterior";
-    if (targetRole === "witch" && player.role === "witch") return "Não pode eliminar alguém do próprio grupo";
-    return "Indisponível";
+  function slotPicker(slotId: NightCallSlotId) {
+    const options = findSlot(slotId)?.options ?? [];
+    return {
+      isAllowed: (player: MatchPlayer) =>
+        options.some((option) => option.playerId === player.id && option.allowed),
+      unavailableReason: (player: MatchPlayer) =>
+        options.find((option) => option.playerId === player.id)?.reason ?? "Indisponível",
+    };
   }
 
-  const allowedTargets = match.players.filter((player) => isAllowedTarget(player, role));
+  function slotHasAllowedTarget(slotId: NightCallSlotId): boolean {
+    return findSlot(slotId)?.options.some((option) => option.allowed) ?? false;
+  }
+
+  function isSlotExhausted(slotId: NightCallSlotId): boolean {
+    return findSlot(slotId)?.exhausted === true;
+  }
 
   function submitAction(nextAction?: NightAction) {
     setError("");
@@ -601,52 +299,38 @@ function NightActionForm({
         </p>
         <PlayerPicker
           id="witch-protect-target"
-          label={`Proteção${match.witchResources.protectionUsed ? " (já usada)" : ""}`}
-          isAllowed={(player) => isAllowedTarget(player, "witch", eliminateTargetId)}
+          label={`Proteção${isSlotExhausted("protect") ? " (já usada)" : ""}`}
+          {...slotPicker("protect")}
           onChange={(id) => {
             setProtectTargetId(id);
             if (id === eliminateTargetId) setEliminateTargetId("");
           }}
-          disabled={match.witchResources.protectionUsed}
+          disabled={isSlotExhausted("protect")}
           players={match.players}
           required={false}
           toggleSelectedOff
-          unavailableReason={(player) =>
-            match.witchResources.protectionUsed
-              ? "Uso de proteção já gasto"
-              : unavailableReason(player, "witch", eliminateTargetId)
-          }
           value={protectTargetId}
         />
-        {protectTargetId && !match.witchResources.protectionUsed && (
+        {protectTargetId && !isSlotExhausted("protect") && (
           <button className="text-button clear-target" onClick={() => setProtectTargetId("")} type="button">
             Não usar proteção
           </button>
         )}
         <PlayerPicker
           id="witch-eliminate-target"
-          label={`Eliminação${match.witchResources.eliminationUsed ? " (já usada)" : ""}`}
-          isAllowed={(player) =>
-            isAllowedTarget(player, "witch", protectTargetId) && player.role !== "witch"
-          }
+          label={`Eliminação${isSlotExhausted("eliminate") ? " (já usada)" : ""}`}
+          {...slotPicker("eliminate")}
           onChange={(id) => {
             setEliminateTargetId(id);
             if (id === protectTargetId) setProtectTargetId("");
           }}
-          disabled={match.witchResources.eliminationUsed}
+          disabled={isSlotExhausted("eliminate")}
           players={match.players}
           required={false}
           toggleSelectedOff
-          unavailableReason={(player) =>
-            match.witchResources.eliminationUsed
-              ? "Uso de eliminação já gasto"
-              : player.status === "alive" && player.role === "witch"
-                ? "Não pode eliminar alguém do próprio grupo"
-                : unavailableReason(player, "witch", protectTargetId)
-          }
           value={eliminateTargetId}
         />
-        {eliminateTargetId && !match.witchResources.eliminationUsed && (
+        {eliminateTargetId && !isSlotExhausted("eliminate") && (
           <button className="text-button clear-target" onClick={() => setEliminateTargetId("")} type="button">
             Não usar eliminação
           </button>
@@ -660,86 +344,39 @@ function NightActionForm({
     );
   }
 
-  if (role === "mentalist") {
-    const secondAllowedTargets = match.players.filter((player) =>
-      isAllowedTarget(player, role, targetId),
-    );
+  if (role === "mentalist" || role === "cupid") {
+    const isCupid = role === "cupid";
     return (
       <form className="action-form" onSubmit={handleSubmit}>
         <p className="field-hint">
-          Escolha dois jogadores vivos e diferentes. O Mentalista não pode escolher a si mesmo.
+          {isCupid
+            ? "Escolha duas pessoas diferentes, podendo incluir o próprio Cupido. O Cupido e o mestre conhecem o par; não informe os jogadores conectados."
+            : "Escolha dois jogadores vivos e diferentes. O Mentalista não pode escolher a si mesmo."}
         </p>
         <PlayerPicker
-          id="mentalist-first-target"
-          label="Primeiro jogador comparado"
-          isAllowed={(player) => isAllowedTarget(player, role, secondTargetId)}
+          id={isCupid ? "cupid-first-target" : "mentalist-first-target"}
+          label={isCupid ? "Primeiro jogador conectado" : "Primeiro jogador comparado"}
+          {...slotPicker("first")}
           onChange={(id) => {
             setTargetId(id);
             if (id === secondTargetId) setSecondTargetId("");
           }}
           players={match.players}
-          unavailableReason={(player) => unavailableReason(player, role, secondTargetId)}
           value={targetId}
         />
         <PlayerPicker
-          id="mentalist-second-target"
-          label="Segundo jogador comparado"
-          isAllowed={(player) => isAllowedTarget(player, role, targetId)}
+          id={isCupid ? "cupid-second-target" : "mentalist-second-target"}
+          label={isCupid ? "Segundo jogador conectado" : "Segundo jogador comparado"}
+          {...slotPicker("second")}
           onChange={setSecondTargetId}
           players={match.players}
-          unavailableReason={(player) => unavailableReason(player, role, targetId)}
           value={secondTargetId}
         />
         {error && <p className="message error-message" role="alert">{error}</p>}
         <div className="button-row">
           <button
             className="primary-button"
-            disabled={secondAllowedTargets.length === 0}
-            type="submit"
-          >
-            {submitLabel}
-          </button>
-          {onCancel && <button className="secondary-button" onClick={onCancel} type="button">Cancelar</button>}
-        </div>
-      </form>
-    );
-  }
-
-  if (role === "cupid") {
-    const secondAllowedTargets = match.players.filter((player) =>
-      isAllowedTarget(player, role, targetId),
-    );
-    return (
-      <form className="action-form" onSubmit={handleSubmit}>
-        <p className="field-hint">
-          Escolha duas pessoas diferentes, podendo incluir o próprio Cupido. O Cupido e o mestre conhecem o par; não informe os jogadores conectados.
-        </p>
-        <PlayerPicker
-          id="cupid-first-target"
-          label="Primeiro jogador conectado"
-          isAllowed={(player) => isAllowedTarget(player, role, secondTargetId)}
-          onChange={(id) => {
-            setTargetId(id);
-            if (id === secondTargetId) setSecondTargetId("");
-          }}
-          players={match.players}
-          unavailableReason={(player) => unavailableReason(player, role, secondTargetId)}
-          value={targetId}
-        />
-        <PlayerPicker
-          id="cupid-second-target"
-          label="Segundo jogador conectado"
-          isAllowed={(player) => isAllowedTarget(player, role, targetId)}
-          onChange={setSecondTargetId}
-          players={match.players}
-          unavailableReason={(player) => unavailableReason(player, role, targetId)}
-          value={secondTargetId}
-        />
-        {error && <p className="message error-message" role="alert">{error}</p>}
-        <div className="button-row">
-          <button
-            className="primary-button"
-            disabled={secondAllowedTargets.length === 0}
+            disabled={!slotHasAllowedTarget("second")}
             type="submit"
           >
             {submitLabel}
@@ -787,7 +424,7 @@ function NightActionForm({
           A proteção é opcional e só pode ser usada uma vez por partida. O alvo não pode ser eliminado durante esta noite.
         </p>
       )}
-      {allowedTargets.length === 0 && (
+      {!slotHasAllowedTarget("target") && (
         <p className="message error-message" role="alert">
           Não há alvo válido disponível para esta chamada.
         </p>
@@ -795,10 +432,9 @@ function NightActionForm({
       <PlayerPicker
         id="night-target"
         label={targetLabel}
-        isAllowed={(player) => isAllowedTarget(player, role)}
+        {...slotPicker("target")}
         onChange={setTargetId}
         players={match.players}
-        unavailableReason={(player) => unavailableReason(player, role)}
         value={targetId}
       />
       {error && <p className="message error-message" role="alert">{error}</p>}
@@ -818,7 +454,7 @@ function NightActionForm({
             Não usar proteção esta noite
           </button>
         )}
-        <button className="primary-button" disabled={allowedTargets.length === 0} type="submit">
+        <button className="primary-button" disabled={!slotHasAllowedTarget("target")} type="submit">
           {submitLabel}
         </button>
         {onCancel && <button className="secondary-button" onClick={onCancel} type="button">Cancelar</button>}
@@ -845,84 +481,21 @@ function MasterConsole({
   ) => Promise<MatchState>;
   onExit: () => void;
 }) {
-  const [match, setMatch] = useState(initialMatch);
-  const [error, setError] = useState("");
+  const {
+    match,
+    replaceMatch,
+    transition,
+    persist,
+    error,
+    setError,
+    storageStatus,
+    storageError,
+    now,
+  } = useMatchSession(initialMatch);
   const [editingRole, setEditingRole] = useState<NightRole | null>(null);
   const [editingReplay, setEditingReplay] = useState(false);
   const [editingPreparation, setEditingPreparation] = useState(false);
   const [voteChoice, setVoteChoice] = useState("");
-  const [storageStatus, setStorageStatus] = useState<"saved" | "saving" | "error">("saved");
-  const [storageError, setStorageError] = useState("");
-  const [now, setNow] = useState(Date.now);
-  const savingRef = useRef(false);
-  const statusRef = useRef(storageStatus);
-
-  function persist(next: MatchState) {
-    savingRef.current = true;
-    statusRef.current = "saving";
-    setStorageStatus("saving");
-    setStorageError("");
-    void saveMatch(next).then(() => {
-      statusRef.current = "saved";
-      setStorageStatus("saved");
-    }).catch((saveError: unknown) => {
-      statusRef.current = "error";
-      setStorageStatus("error");
-      setStorageError(errorMessage(saveError));
-    }).finally(() => {
-      savingRef.current = false;
-    });
-  }
-
-  useEffect(() => {
-    if (match !== initialMatch || !isVotingDecided(match)) return;
-    const resolved = resolveVoting(match).match;
-    setMatch(resolved);
-    persist(resolved);
-  }, [initialMatch, match]);
-
-  useEffect(() => {
-    if (match.phase !== "discussion" || match.discussion?.status !== "running") return;
-    const timerId = window.setInterval(() => {
-      setNow(Date.now());
-    }, 250);
-    return () => window.clearInterval(timerId);
-  }, [match.phase, match.discussion?.status]);
-
-  useEffect(() => {
-    function warnBeforeLeaving(event: BeforeUnloadEvent) {
-      if (statusRef.current === "saved") return;
-      event.preventDefault();
-      event.returnValue = "";
-    }
-
-    window.addEventListener("beforeunload", warnBeforeLeaving);
-    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
-  }, []);
-
-  useEffect(() => {
-    if (match.phase !== "discussion" || match.discussion?.status !== "running") return;
-    if (match.discussion.startedAtMs === null ||
-        now - match.discussion.startedAtMs < match.discussion.remainingMs ||
-        savingRef.current || storageStatus === "error") return;
-    const expired = updateDiscussionClock(match, now);
-    setMatch(expired);
-    persist(expired);
-  }, [match, now, storageStatus]);
-
-  function transition(change: (current: MatchState) => MatchState): boolean {
-    if (savingRef.current || statusRef.current === "error") return false;
-    setError("");
-    try {
-      const next = change(match);
-      setMatch(next);
-      persist(next);
-      return true;
-    } catch (transitionError: unknown) {
-      setError(errorMessage(transitionError));
-      return false;
-    }
-  }
 
   function handleNightAction(role: NightRole, action?: NightAction, revise = false) {
     const succeeded = transition((current) =>
@@ -974,7 +547,7 @@ function MasterConsole({
         restart,
         match,
       );
-      setMatch(updatedMatch);
+      replaceMatch(updatedMatch);
       setEditingPreparation(false);
     } catch (editError: unknown) {
       setError(errorMessage(editError));
@@ -1016,15 +589,9 @@ function MasterConsole({
     counts[key] = (counts[key] ?? 0) + 1;
     return counts;
   }, {}) ?? {};
-  const latestNight = [...match.history].reverse().find(
-    (entry): entry is NightHistoryEntry => entry.type === "night-resolved",
-  );
-  const latestSpellcasterAction = latestNight?.actions.find(
-    (record) => record.action.kind === "spellcaster-silence",
-  );
-  const silencedPlayerId = latestSpellcasterAction?.action.kind === "spellcaster-silence"
-    ? latestSpellcasterAction.action.targetId
-    : undefined;
+  const latestNight = getLatestNight(match);
+  const seerResult = getSeerResult(match);
+  const silencedPlayerId = getSilencedPlayerId(match);
   const latestVote = [...match.history].reverse().find(
     (entry) => entry.type === "vote-resolved",
   );
@@ -1222,19 +789,14 @@ function MasterConsole({
       {match.phase === "seer-result" && match.night && (
         <section className="phase-panel">
           <h3>Resultado da investigação</h3>
-          {match.night.actions
-            .filter((record) => record.role === "seer" && record.action.kind === "seer-investigate")
-            .map(({ action }) => {
-              if (action.kind !== "seer-investigate") return null;
-              const target = match.players.find((player) => player.id === action.targetId);
-              if (!target) return <p className="message error-message" key={action.targetId}>Não foi possível localizar a pessoa investigada.</p>;
-              return (
-                <p key={action.targetId}>
-                  <strong>{target.name}</strong>{" "}
-                  {appearsAsWerewolfToSeer(target.role) ? "é Lobisomem." : "não é Lobisomem."}
-                </p>
-              );
-            })}
+          {seerResult ? (
+            <p>
+              <strong>{playerName(match, seerResult.targetId)}</strong>{" "}
+              {seerResult.isWerewolf ? "é Lobisomem." : "não é Lobisomem."}
+            </p>
+          ) : (
+            <p className="message error-message">Não foi possível localizar a pessoa investigada.</p>
+          )}
           <p>Informe o resultado à Vidente e peça que durma novamente.</p>
           <button
             className="primary-button"
@@ -1573,210 +1135,6 @@ function MasterConsole({
       </section>
       </fieldset>
     </section>
-  );
-}
-
-function PlayerRoster({ match }: { match: MatchState }) {
-  return (
-    <div className="roster-section">
-      <p className="detail-label">PARTICIPANTES E PAPÉIS · PRIVADO DO MESTRE</p>
-      <ul className="roster-list">
-        {match.players.map((player) => (
-          <li key={player.id}>
-            <span>{player.name}</span>
-            <strong>{ROLE_LABELS[player.role]}</strong>
-            <span className={`player-status ${player.status}`}>
-              {player.status === "alive" ? "Vivo" : player.status === "dead" ? "Morto" : "Exilado"}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function VoteOutcome({ match }: { match: MatchState }) {
-  const entry = [...match.history].reverse().find((item) => item.type === "vote-resolved");
-  if (!entry || entry.type !== "vote-resolved") return null;
-
-  const labels: Record<typeof entry.outcome, string> = {
-    "annulled-majority": "Anulada por maioria de votos para anular",
-    "annulled-tie": "Anulada por empate no maior número de votos",
-    "annulled-plurality": "Anulada: “anular” recebeu mais votos, sem maioria",
-    exiled: `Exílio de ${playerName(match, entry.exiledPlayerId!)}`,
-  };
-  return (
-    <div>
-      <p><strong>{labels[entry.outcome]}</strong></p>
-      <p>Votos para anular: {entry.annulVotes}.</p>
-      <ul className="private-list">
-        {Object.entries(entry.counts).map(([id, count]) => (
-          <li key={id}><span>{playerName(match, id)}</span><strong>{count}</strong></li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function GameEditor({
-  game,
-  match,
-  onSave,
-  onCancel,
-  restartOnSave = false,
-  submitLabel = "Salvar alterações",
-}: {
-  game: Game;
-  match?: MatchState;
-  onSave: (
-    updatedGame: Game,
-    roleCounts?: Record<RoleId, number>,
-    restart?: boolean,
-  ) => Promise<void>;
-  onCancel: () => void;
-  restartOnSave?: boolean;
-  submitLabel?: string;
-}) {
-  const [name, setName] = useState(game.name);
-  const [players, setPlayers] = useState(game.players.map((player) => ({ ...player })));
-  const [roleCounts, setRoleCounts] = useState(
-    match ? getRoleCounts(match.players) : INITIAL_ROLE_COUNTS,
-  );
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  function updatePlayerName(index: number, value: string) {
-    setPlayers((current) =>
-      current.map((player, currentIndex) =>
-        currentIndex === index ? { ...player, name: value } : player,
-      ),
-    );
-  }
-
-  function removePlayer(id: string) {
-    setPlayers((current) => current.filter((player) => player.id !== id));
-    if (match) {
-      setRoleCounts((current) => ({
-        ...current,
-        villager: Math.max(0, current.villager - 1),
-      }));
-    }
-  }
-
-  function addPlayer() {
-    setPlayers((current) => [...current, { id: crypto.randomUUID(), name: "" }]);
-    if (match) {
-      setRoleCounts((current) => ({ ...current, villager: current.villager + 1 }));
-    }
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-
-    try {
-      const rosterChanged = players.length !== game.players.length ||
-        players.some((player) => !game.players.some((savedPlayer) => savedPlayer.id === player.id));
-      const currentRoleCounts = match ? getRoleCounts(match.players) : null;
-      const roleCountsChanged = !!currentRoleCounts && ROLE_IDS.some(
-        (role) => roleCounts[role] !== currentRoleCounts[role],
-      );
-      const restart = !!match && (restartOnSave || rosterChanged || roleCountsChanged);
-      if (restart && !window.confirm(
-        "Esta ação iniciará uma nova partida com novo sorteio. O progresso atual será substituído. Continuar?",
-      )) return;
-
-      const updatedGame = createGame({
-        id: game.id,
-        name,
-        players,
-        createdAt: game.createdAt,
-      });
-
-      setSaving(true);
-      await onSave(
-        { ...updatedGame, updatedAt: new Date().toISOString() },
-        match ? roleCounts : undefined,
-        restart,
-      );
-    } catch (saveError: unknown) {
-      setError(errorMessage(saveError));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <form className="game-editor" onSubmit={handleSubmit}>
-      <label className="field-label" htmlFor="edit-game-name">Nome da partida</label>
-      <input
-        id="edit-game-name"
-        maxLength={60}
-        onChange={(event) => setName(event.target.value)}
-        required
-        value={name}
-      />
-      <div className="players-heading">
-        <span className="field-label">Participantes</span>
-        <span className="field-hint">{players.length} de 75</span>
-      </div>
-      <div className="player-fields">
-        {players.map((player, index) => (
-          <div className="player-field" key={player.id}>
-            <span className="player-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-            <input
-              aria-label={`Nome do participante editado ${index + 1}`}
-              maxLength={40}
-              onChange={(event) => updatePlayerName(index, event.target.value)}
-              required
-              value={player.name}
-            />
-            {players.length > 1 && (
-              <button
-                aria-label={`Remover participante editado ${index + 1}`}
-                className="remove-player"
-                onClick={() => removePlayer(player.id)}
-                type="button"
-              >
-                ×
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
-      <button
-        className="add-player"
-        disabled={players.length >= 75}
-        onClick={addPlayer}
-        type="button"
-      >
-        <span aria-hidden="true">+</span> Adicionar participante
-      </button>
-      {match && (
-        <div className="setup-options">
-          <p className="detail-label">CARTAS POR FUNÇÃO</p>
-          <p className="field-hint">
-            Ajuste as quantidades para corresponder aos {players.length} participantes.
-          </p>
-          <RoleCountGroups
-            onChange={(role, value) => setRoleCounts((counts) => ({ ...counts, [role]: value }))}
-            roleCounts={roleCounts}
-          />
-          <p className="field-hint">
-            Total: {Object.values(roleCounts).reduce((total, count) => total + count, 0)} cartas.
-          </p>
-        </div>
-      )}
-      {error && <p className="message error-message" role="alert">{error}</p>}
-      <div className="button-row">
-        <button className="primary-button" disabled={saving} type="submit">
-          {saving ? "Salvando..." : submitLabel}
-        </button>
-        <button className="secondary-button" disabled={saving} onClick={onCancel} type="button">
-          Cancelar
-        </button>
-      </div>
-    </form>
   );
 }
 

@@ -1045,6 +1045,36 @@ it("finishes a saved voting result when resuming an older match", async () => {
   assert.equal(resolvedMatch?.history.at(-1)?.type, "vote-resolved");
 });
 
+it("keeps the active match visible and blocks actions when an IndexedDB save fails", async () => {
+  await renderApp();
+  await createMatchThroughForm("Falha ao salvar");
+  await waitForSavedProgress();
+
+  const originalTransaction = IDBDatabase.prototype.transaction;
+  Object.defineProperty(IDBDatabase.prototype, "transaction", {
+    configurable: true,
+    value() {
+      throw new Error("Falha simulada do IndexedDB");
+    },
+  });
+
+  try {
+    clickButton("Iniciar a partida");
+    await screen.findByText(/Não foi possível salvar o progresso/);
+
+    assert.equal(document.querySelector("#console-title")?.textContent, "Noite");
+    const advanceButton = screen.getByRole("button", {
+      name: "Registrar chamada e avançar",
+    }) as HTMLButtonElement;
+    assert.equal(advanceButton.matches(":disabled"), true);
+  } finally {
+    Object.defineProperty(IDBDatabase.prototype, "transaction", {
+      configurable: true,
+      value: originalTransaction,
+    });
+  }
+});
+
 it("covers setup, night calls and review, resume, voting, victory, and history", async () => {
   await renderApp();
   await createMatchThroughForm("Noite integrada");
