@@ -28,12 +28,8 @@ Estes itens já têm suas dependências concluídas:
 
 1. **P2-01 (ADV):** modelo `Slide`, deck da noite e commits; liberada por
    P0-02 e P0-03 e é o caminho crítico para o núcleo do guia.
-2. **P1-02, P1-07 e P1-08 (ECO):** primitivas visuais, transição e shell/rotas,
-   liberados pelas fundações de P1-01/P0-07.
-
-P1-01 está marcado como parcial porque a base de tokens e fontes está pronta,
-mas a aplicação dinâmica do `theme-color` ainda precisa ser ligada à seleção
-de tema (P1-08/P5-03).
+2. **P3-01, P3-02 e P3-04 (ECO):** Home/Biblioteca, Wizard e catálogo; podem
+   avançar em paralelo com P2-01, pois suas dependências estão concluídas.
 
 ## Fase 0 — Fundações
 
@@ -52,14 +48,14 @@ de tema (P1-08/P5-03).
 
 | ID | Tarefa | Tam. | Modelo | Depende de | Status |
 |---|---|:---:|---|---|---|
-| P1-01 | Dependências, tokens dos três temas e fontes | M | ECO | — | 🟡 Parcial |
-| P1-02 | Primitivos e galeria `#/design` | M | ECO | P1-01 | ⬜ Pendente |
-| P1-03 | `PlayerTile` e `ChoiceGrid` | M | ECO | P1-02 | ⬜ Pendente |
-| P1-04 | `ConfirmSheet`, `AckStrip`, `ScriptCard`, `SecretCard` | M | ECO | P1-02 | ⬜ Pendente |
-| P1-05 | `ProgressRail` e `PhaseStepper` | S | ECO | P1-02 | ⬜ Pendente |
-| P1-06 | `TimerRing` | S | ECO | P1-02 | ⬜ Pendente |
-| P1-07 | `SlideTransition` e política de movimento | S | ECO | P1-01 | ⬜ Pendente |
-| P1-08 | Hash router e `AppShell` | M | ECO | P0-07 | ⬜ Pendente |
+| P1-01 | Dependências, tokens dos três temas e fontes | M | ECO | — | ✅ Concluído |
+| P1-02 | Primitivos e galeria `#/design` | M | ECO | P1-01 | ✅ Concluído |
+| P1-03 | `PlayerTile` e `ChoiceGrid` | M | ECO | P1-02 | ✅ Concluído |
+| P1-04 | `ConfirmSheet`, `AckStrip`, `ScriptCard`, `SecretCard` | M | ECO | P1-02 | ✅ Concluído |
+| P1-05 | `ProgressRail` e `PhaseStepper` | S | ECO | P1-02 | ✅ Concluído |
+| P1-06 | `TimerRing` | S | ECO | P1-02 | ✅ Concluído |
+| P1-07 | `SlideTransition` e política de movimento | S | ECO | P1-01 | ✅ Concluído |
+| P1-08 | Hash router e `AppShell` | M | ECO | P0-07 | ✅ Concluído |
 
 ## Fase 2 — Núcleo do guia
 
@@ -144,6 +140,53 @@ de tema (P1-08/P5-03).
   persistência, status/erros, proteção `beforeunload`, relógio e retomada de
   votação decidida. Testes cobrem bloqueio de transição durante salvamento,
   estado mantido após falha do IndexedDB e controles desabilitados na tela.
+- **P1-01:** dependências e fontes estão instaladas e carregadas pelo Vite;
+  `tokens.css` define os três temas e o reset permanece escopado a `[data-theme]`
+  para preservar o legado. O teste verifica contraste AA, sincronismo das cores
+  de fundo com `theme-color` e atualização da meta tag. A seleção de tema e sua
+  ligação ao AppShell serão introduzidas na integração de P1-08.
+- **P1-02:** `src/ui/primitives.tsx` implementa `Button` (quatro níveis e estado
+  de carregamento), `IconButton`, `Chip`, `Card` e `Screen`. Os botões mantêm
+  alvos de pelo menos 48 px, foco visível e motivo visível/associado por
+  `aria-describedby` quando desabilitados. A galeria `#/design` mostra estados
+  dos componentes nos três temas e só é habilitada em desenvolvimento.
+  `src/ui/primitives.test.tsx` cobre níveis, carregamento, motivo desabilitado
+  e renderização. `npm test` passou com 183 testes; `npm run build` passou.
+  A galeria foi conferida em 360 px sem overflow horizontal; P1-08 continuará
+  responsável pelo roteador completo.
+- **P1-03:** `src/ui/choice-grid.tsx` implementa busca sem distinção de
+  acentos, radiogroup para escolha única, seleção múltipla com limite,
+  navegação por setas/Home/End e busca por digitação. Opções indisponíveis
+  ficam recolhidas e, ao expandir, exibem o motivo; `PlayerTile` mostra
+  iniciais, nome e status, com papel opcional para contextos do mestre.
+  `choice-grid.test.tsx` cobre seleção por teclado, filtro, limite e 75 opções.
+  `npm test` passou com 187 testes; `npm run build` passou.
+- **P1-04:** `src/ui/feedback-components.tsx` implementa `ConfirmSheet` com
+  Radix Dialog, variantes padrão/perigo, foco inicial na confirmação, foco
+  preso/devolvido, cancelamento por `Esc` e confirmação por `Enter`; também
+  inclui `AckStrip`, `ScriptCard` e `SecretCard`. A galeria demonstra os quatro
+  componentes nos três temas. Testes jsdom cobrem fluxo de confirmação,
+  cancelamento, foco e nomes acessíveis; `npm test` passou com 190 testes e
+  `npm run build` passou.
+- **P1-05/06:** `src/ui/progress-components.tsx` implementa `ProgressRail` com
+  revisão clicável apenas das etapas concluídas, `PhaseStepper` para as fases
+  macro e `TimerRing` presentacional com tempo restante em `mm:ss`, progresso
+  limitado ao intervalo e sem anúncios contínuos. A galeria exibe os
+  componentes nos três temas. Testes cobrem navegação apenas para trás,
+  estado atual, ausência de controles no stepper e renderização do timer.
+- **P1-07:** `src/ui/slide-transition.tsx` anima slides com direção de avanço
+  ou retorno usando Motion; `useReducedMotion` desativa o movimento quando o
+  sistema solicita movimento reduzido, e `disableAnimation` permite testes
+  determinísticos. O teste cobre troca de slide sem animação.
+- **P1-08:** `src/app/router.ts` interpreta rotas hash sem dependência externa;
+  `AppShell` atualiza a rota em `hashchange`, lê a rota do hash ao montar (e
+  portanto preserva o endereço após refresh), aplica o tema às telas novas e
+  sincroniza `theme-color`. `#/` e `#/legacy` mantêm o app legado acessível sem
+  aplicar nele o reset do novo design system; `#/design` existe só em
+  desenvolvimento. As rotas das telas ainda não implementadas exibem
+  placeholders até suas fases. Testes cobrem parsing, IDs, fallback para Home,
+  rota dev e montagem do legado.
+  `npm test` passou com 198 testes; `npm run build` passou.
 
 ## Atualização do roadmap
 

@@ -1,11 +1,17 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import App from "./app/App";
+import { AppShell } from "./app/AppShell";
 import "./app/styles.css";
+import "./app/app-shell.css";
 import "@fontsource-variable/fraunces";
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "./ui/tokens.css";
 import "./ui/reset.css";
+import "./ui/primitives.css";
+import "./ui/choice-grid.css";
+import "./ui/feedback-components.css";
+import "./ui/progress-components.css";
+import "./ui/design-gallery.css";
 
 const rootElement = document.getElementById("root");
 
@@ -15,7 +21,7 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <React.StrictMode>
-    <App />
+    <AppShell />
   </React.StrictMode>,
 );
 

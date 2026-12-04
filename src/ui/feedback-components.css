@@ -1,0 +1,159 @@
+.ui-dialog-portal {
+  position: relative;
+  z-index: 1000;
+}
+
+.ui-dialog-overlay {
+  position: fixed;
+  z-index: 1000;
+  background: rgb(0 0 0 / 68%);
+  inset: 0;
+}
+
+.ui-confirm-sheet {
+  position: fixed;
+  z-index: 1001;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: min(480px, calc(100vw - 32px));
+  max-height: min(85vh, 640px);
+  gap: 16px;
+  overflow: auto;
+  padding: clamp(20px, 5vw, 32px);
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 40%);
+}
+
+.ui-confirm-sheet:focus {
+  outline: none;
+}
+
+.ui-confirm-sheet__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 6vw, 32px);
+  line-height: 1.15;
+}
+
+.ui-confirm-sheet__summary,
+.ui-confirm-sheet__consequence {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.ui-confirm-sheet__summary {
+  color: var(--text-muted);
+}
+
+.ui-confirm-sheet__consequence {
+  padding: 12px 14px;
+  border-left: 3px solid var(--warning);
+  color: var(--text);
+  background: var(--surface-raised);
+}
+
+.ui-confirm-sheet:has(.ui-button--danger) .ui-confirm-sheet__consequence {
+  border-color: var(--danger);
+}
+
+.ui-confirm-sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.ui-ack-strip {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--info);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--surface);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.ui-ack-strip--success {
+  border-left-color: var(--success);
+}
+
+.ui-ack-strip--warning {
+  border-left-color: var(--warning);
+}
+
+.ui-script-card,
+.ui-secret-card {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  background: var(--surface);
+}
+
+.ui-script-card__header,
+.ui-secret-card__header {
+  margin-bottom: 12px;
+}
+
+.ui-script-card__eyebrow,
+.ui-secret-card__eyebrow {
+  margin: 0 0 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ui-script-card__title,
+.ui-secret-card__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.ui-script-card__body,
+.ui-secret-card__body {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.ui-script-card__body > :first-child,
+.ui-secret-card__body > :first-child {
+  margin-top: 0;
+}
+
+.ui-script-card__body > :last-child,
+.ui-secret-card__body > :last-child {
+  margin-bottom: 0;
+}
+
+.ui-secret-card {
+  border-style: dashed;
+  border-color: var(--info);
+  background: var(--surface-raised);
+}
+
+.ui-secret-card__eyebrow {
+  color: var(--info);
+}
+
+@media (max-width: 480px) {
+  .ui-confirm-sheet__actions {
+    flex-direction: column-reverse;
+  }
+
+  .ui-confirm-sheet__actions .ui-button-wrapper,
+  .ui-confirm-sheet__actions .ui-button {
+    width: 100%;
+  }
+}

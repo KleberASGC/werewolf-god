@@ -1,0 +1,112 @@
+.design-gallery {
+  min-height: 100vh;
+  padding: 24px;
+  color: #f1ede4;
+  background: #111512;
+}
+
+.design-gallery__heading {
+  width: min(100%, 1200px);
+  margin: 0 auto 24px;
+}
+
+.design-gallery__heading p {
+  margin: 0 0 8px;
+  color: #b2abbe;
+  font-size: 13px;
+}
+
+.design-gallery__heading h1 {
+  margin: 0;
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-size: clamp(28px, 6vw, 42px);
+}
+
+.design-gallery__themes {
+  display: grid;
+  width: min(100%, 1200px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 auto;
+}
+
+.design-gallery__screen {
+  min-height: 100%;
+  padding: 24px 20px;
+  border: 1px solid #3a3548;
+  border-radius: 20px;
+}
+
+.design-gallery__screen .ui-screen__header h2 {
+  font-size: 30px;
+}
+
+.design-gallery__section {
+  margin-top: 24px;
+}
+
+.design-gallery__section h3,
+.design-gallery__card h3 {
+  margin: 0 0 12px;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 16px;
+}
+
+.design-gallery__controls,
+.design-gallery__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.design-gallery__controls .ui-button {
+  font-size: 14px;
+}
+
+.design-gallery__card {
+  margin-top: 24px;
+}
+
+.design-gallery__section > .ui-script-card,
+.design-gallery__section > .ui-secret-card,
+.design-gallery__section > .ui-ack-strip {
+  margin-top: 12px;
+}
+
+.design-gallery__ack {
+  margin-top: 12px;
+}
+
+.design-gallery__player {
+  margin-top: 16px;
+}
+
+.design-gallery__card-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.design-gallery__card p {
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .design-gallery__themes {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .design-gallery {
+    padding: 16px;
+  }
+
+  .design-gallery__screen {
+    padding: 20px 16px;
+  }
+}
