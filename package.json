@@ -6,12 +6,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "tsx --test src/domain/match-setup.test.ts src/domain/match-engine.test.ts src/infrastructure/game-repository.test.ts src/app/App.test.tsx",
+    "test": "tsx --test src/domain/match-setup.test.ts src/domain/match-engine.test.ts src/domain/match-selectors.test.ts src/domain/night-calls.test.ts src/infrastructure/game-repository.test.ts src/app/App.test.tsx src/app/use-match-session.test.tsx src/harness.smoke.test.ts src/ui/tokens.test.ts",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
+    "@fontsource-variable/fraunces": "^5.3.0",
+    "@radix-ui/react-dialog": "^1.3.1",
+    "lucide-react": "^1.87.0",
+    "motion": "^15.0.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

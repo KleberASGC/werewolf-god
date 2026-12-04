@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, it } from "node:test";
+
+const tokensCss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "tokens.css"), "utf8");
+
+type Scope = Record<string, string>;
+
+function parseScopes(css: string): Record<string, Scope> {
+  const scopes: Record<string, Scope> = {};
+  const blockPattern = /\[data-theme="([a-z]+)"\]\s*\{([^}]*)\}/g;
+  for (const match of css.matchAll(blockPattern)) {
+    const [, theme, body] = match;
+    const tokens: Scope = {};
+    for (const decl of body.matchAll(/--([a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) {
+      tokens[decl[1]] = decl[2];
+    }
+    scopes[theme] = tokens;
+  }
+  return scopes;
+}
+
+function channelToLinear(channel: number): number {
+  const c = channel / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+function relativeLuminance(hex: string): number {
+  const value = parseInt(hex.slice(1), 16);
+  const r = channelToLinear((value >> 16) & 0xff);
+  const g = channelToLinear((value >> 8) & 0xff);
+  const b = channelToLinear(value & 0xff);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(a: string, b: string): number {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+const scopes = parseScopes(tokensCss);
+
+const TEXT_ON_BACKGROUNDS = [
+  ["text", "bg"],
+  ["text", "surface"],
+  ["text", "surface-raised"],
+  ["text-muted", "bg"],
+  ["text-muted", "surface"],
+  ["text-muted", "surface-raised"],
+  ["info", "bg"],
+  ["info", "surface"],
+  ["success", "bg"],
+  ["success", "surface"],
+  ["warning", "bg"],
+  ["warning", "surface"],
+  ["danger", "bg"],
+  ["danger", "surface"],
+  ["accent-ink", "accent"],
+] as const;
+
+describe("tokens.css contrast (WCAG AA, ≥ 4.5:1)", () => {
+  it("defines the three themes", () => {
+    assert.deepEqual(Object.keys(scopes).sort(), ["day", "dusk", "night"]);
+  });
+
+  for (const theme of ["dusk", "night", "day"]) {
+    for (const [foreground, background] of TEXT_ON_BACKGROUNDS) {
+      it(`${theme}: --${foreground} on --${background} ≥ 4.5:1`, () => {
+        const scope = scopes[theme];
+        const ratio = contrastRatio(scope[foreground], scope[background]);
+        assert.ok(
+          ratio >= 4.5,
+          `${theme} --${foreground} (${scope[foreground]}) on --${background} (${scope[background]}) = ${ratio.toFixed(2)}:1`,
+        );
+      });
+    }
+  }
+});

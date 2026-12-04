@@ -24,6 +24,8 @@ import {
   getMatch,
   importBackup,
   listGames,
+  listMatchSummaries,
+  parseBackup,
   saveGame,
   saveGameAndMatch,
   saveMatch,
@@ -53,6 +55,88 @@ describe("match persistence", () => {
     assert.deepEqual(await listGames(), [game]);
     assert.equal(await getMatch(game.id), undefined);
     await deleteGame(game.id);
+  });
+
+  it("lists progress summaries and marks incompatible progress without failing", async () => {
+    const players = Array.from({ length: 5 }, (_, index) => ({
+      id: `summary-player-${index + 1}`,
+      name: `Participante ${index + 1}`,
+    }));
+    const withoutProgress = createGame({
+      id: "summary-no-progress",
+      name: "Sem progresso",
+      players,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+    const compatible = createGame({
+      id: "summary-compatible",
+      name: "Progresso válido",
+      players,
+      createdAt: "2026-01-02T00:00:00.000Z",
+    });
+    const incompatible = createGame({
+      id: "summary-incompatible",
+      name: "Progresso incompatível",
+      players,
+      createdAt: "2026-01-03T00:00:00.000Z",
+    });
+    const match = startMatch(createMatch({
+      id: compatible.id,
+      name: compatible.name,
+      players,
+      roleCounts: { werewolf: 1, villager: 4 },
+      dayDurationMinutes: 5,
+    }, () => 0.5));
+
+    await saveGame(withoutProgress);
+    await saveGameAndMatch(compatible, match);
+    await saveGame(incompatible);
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open("werewolf-god", 2);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const database = request.result;
+        const transaction = database.transaction("matches", "readwrite");
+        transaction.objectStore("matches").put({
+          id: incompatible.id,
+          version: 1,
+          match: { ...match, id: incompatible.id, phase: "unknown" },
+        });
+        transaction.oncomplete = () => {
+          database.close();
+          resolve();
+        };
+        transaction.onerror = () => {
+          database.close();
+          reject(transaction.error);
+        };
+      };
+    });
+
+    assert.deepEqual(await listMatchSummaries(), [
+      {
+        gameId: incompatible.id,
+        phase: "incompatible",
+        round: 0,
+        updatedAt: incompatible.updatedAt,
+      },
+      {
+        gameId: compatible.id,
+        phase: "night",
+        round: 1,
+        updatedAt: compatible.updatedAt,
+      },
+      {
+        gameId: withoutProgress.id,
+        phase: "prepared",
+        round: 0,
+        updatedAt: withoutProgress.updatedAt,
+      },
+    ]);
+
+    await deleteGame(withoutProgress.id);
+    await deleteGame(compatible.id);
+    await deleteGame(incompatible.id);
   });
 
   it("saves and resumes role assignment, actions, timer, votes, and history", async () => {
@@ -533,6 +617,99 @@ describe("match persistence", () => {
     await deleteGame(game.id);
     await deleteGame(legacyGame.id);
     await deleteGame(unrelatedGame.id);
+  });
+
+  it("preserves optional individual voting records in backups and accepts legacy history", async () => {
+    const players = Array.from({ length: 5 }, (_, index) => ({
+      id: `vote-history-player-${index + 1}`,
+      name: `Participante ${index + 1}`,
+    }));
+    const game = createGame({
+      id: "vote-history-backup",
+      name: "Histórico de votos",
+      players,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+    const prepared = createMatch({
+      id: game.id,
+      name: game.name,
+      players,
+      roleCounts: { werewolf: 1, villager: 4 },
+      dayDurationMinutes: 5,
+    });
+    const votes = players.map((player) => ({
+      voterId: player.id,
+      choice: { kind: "annul" as const },
+    }));
+    const match: MatchState = {
+      ...prepared,
+      phase: "voting",
+      round: 1,
+      voting: {
+        order: players.map((player) => player.id),
+        nextVoterIndex: players.length,
+        votes,
+      },
+    };
+    const resolved = resolveVoting(match).match;
+    await saveGameAndMatch(game, resolved);
+
+    const backup = await createBackup();
+    const backupMatch = backup.games.find((entry) => entry.game.id === game.id)?.match;
+    assert.ok(backupMatch);
+    const voteHistory = backupMatch.history.find((entry) => entry.type === "vote-resolved");
+    assert.ok(voteHistory);
+    assert.deepEqual(voteHistory.votes, votes);
+    assert.equal(await importBackup(backup), 1);
+    assert.deepEqual(await getMatch(game.id), resolved);
+
+    const legacyBackup = {
+      ...backup,
+      games: backup.games.map((entry) => {
+        if (entry.game.id !== game.id || !entry.match) return entry;
+        return {
+          ...entry,
+          match: {
+            ...entry.match,
+            history: entry.match.history.map((historyEntry) => {
+              if (historyEntry.type !== "vote-resolved") return historyEntry;
+              const { votes: _votes, ...legacyEntry } = historyEntry;
+              return legacyEntry;
+            }),
+          },
+        };
+      }),
+    };
+    const parsedLegacyBackup = parseBackup(legacyBackup);
+    assert.equal(parsedLegacyBackup.games.length, 1);
+    assert.equal(await importBackup(legacyBackup), 1);
+    assert.equal(
+      (await getMatch(game.id))?.history.some(
+        (entry) => entry.type === "vote-resolved" && entry.votes !== undefined,
+      ),
+      false,
+    );
+
+    const invalidBackup = {
+      ...backup,
+      games: backup.games.map((entry) => {
+        if (entry.game.id !== game.id || !entry.match) return entry;
+        return {
+          ...entry,
+          match: {
+            ...entry.match,
+            history: entry.match.history.map((historyEntry) =>
+              historyEntry.type === "vote-resolved"
+                ? { ...historyEntry, votes: [{ voterId: "voter", choice: { kind: "invalid" } }] }
+                : historyEntry,
+            ),
+          },
+        };
+      }),
+    };
+    await assert.rejects(importBackup(invalidBackup), /partidas inválidas/);
+
+    await deleteGame(game.id);
   });
 
   it("rejects invalid backups before changing local data", async () => {

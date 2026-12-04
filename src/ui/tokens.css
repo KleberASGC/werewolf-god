@@ -1,0 +1,78 @@
+/*
+ * Design tokens do novo sistema visual (plano §C.2–§C.4, §C.8).
+ * Valores de cor por tema ficam em escopos [data-theme]; escalas comuns em :root.
+ * Nada aqui se aplica ao app legado (src/app/styles.css) enquanto nenhum elemento
+ * tiver o atributo data-theme.
+ */
+
+:root {
+  --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --font-ui: "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --dur-theme: 600ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Crepúsculo: home e configuração. */
+[data-theme="dusk"] {
+  --bg: #17151c;
+  --surface: #211e2a;
+  --surface-raised: #2b2736;
+  --line: #3a3548;
+  --text: #f1ede4;
+  --text-muted: #b2abbe;
+  --accent: #e3b15a;
+  --accent-ink: #1a1204;
+  --info: #9db4ff;
+  --success: #7fd6a4;
+  --warning: #f2b84b;
+  --danger: #ff8a94;
+}
+
+/* Noite: guia da fase noturna. */
+[data-theme="night"] {
+  --bg: #0b1020;
+  --surface: #151b33;
+  --surface-raised: #1e2647;
+  --line: #2e3862;
+  --text: #e9ecf8;
+  --text-muted: #a9b1d3;
+  --accent: #f2b84b;
+  --accent-ink: #1a1204;
+  --info: #9db4ff;
+  --success: #7fd6a4;
+  --warning: #f2b84b;
+  --danger: #ff8a94;
+}
+
+/* Dia: guia da fase diurna (pergaminho). */
+[data-theme="day"] {
+  --bg: #f6eedc;
+  --surface: #fff9ec;
+  --surface-raised: #ffffff;
+  --line: #d9c9a8;
+  --text: #2a2118;
+  --text-muted: #65553f;
+  --accent: #8e2a3a;
+  --accent-ink: #ffffff;
+  --info: #2f4a9e;
+  --success: #2b6847;
+  --warning: #8a5300;
+  --danger: #a8201a;
+}

@@ -1,0 +1,33 @@
+/*
+ * Reset mínimo do novo sistema. Todas as regras são escopadas por [data-theme],
+ * então não alteram o app legado.
+ */
+
+[data-theme] {
+  box-sizing: border-box;
+  font-family: var(--font-ui);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+[data-theme] *,
+[data-theme] *::before,
+[data-theme] *::after {
+  box-sizing: inherit;
+}
+
+[data-theme] button,
+[data-theme] input,
+[data-theme] select,
+[data-theme] textarea {
+  font: inherit;
+  color: inherit;
+}
+
+[data-theme] h1,
+[data-theme] h2,
+[data-theme] h3 {
+  font-family: var(--font-display);
+}

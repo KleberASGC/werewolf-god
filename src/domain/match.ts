@@ -166,6 +166,7 @@ export interface VoteHistoryEntry {
   outcome: "annulled-majority" | "annulled-tie" | "annulled-plurality" | "exiled";
   annulVotes: number;
   counts: Record<string, number>;
+  votes?: VoteRecord[];
   exiledPlayerId?: string;
   linkedEliminatedPlayerIds?: string[];
 }

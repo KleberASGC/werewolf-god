@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createMatch, type PlayerInput } from "./match-setup";
+import {
+  createMatch,
+  validateMatchSetup,
+  type CreateMatchInput,
+  type PlayerInput,
+} from "./match-setup";
 
 function players(count: number): PlayerInput[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -10,6 +15,28 @@ function players(count: number): PlayerInput[] {
 }
 
 describe("createMatch", () => {
+  it("returns all setup issues without throwing and preserves createMatch's first error", () => {
+    const invalidSetup: CreateMatchInput = {
+      id: "",
+      name: " ",
+      players: players(4),
+      roleCounts: { werewolf: 0, villager: 3 },
+      dayDurationMinutes: 11,
+    };
+
+    const issues = validateMatchSetup(invalidSetup);
+
+    assert.deepEqual(issues.map((issue) => issue.message), [
+      "A partida precisa de um identificador.",
+      "Dê um nome para a partida.",
+      "A partida deve ter entre 5 e 75 jogadores.",
+      "A quantidade total de cartas deve ser igual à quantidade de jogadores.",
+      "A partida precisa ter ao menos um Lobisomem.",
+      "A duração do dia deve ser um número inteiro entre 1 e 10 minutos.",
+    ]);
+    assert.throws(() => createMatch(invalidSetup), new Error(issues[0].message));
+  });
+
   it("creates a 5-player match with one role per player", () => {
     const match = createMatch(
       {

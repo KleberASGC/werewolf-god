@@ -2,6 +2,10 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./app/App";
 import "./app/styles.css";
+import "@fontsource-variable/fraunces";
+import "@fontsource-variable/atkinson-hyperlegible-next";
+import "./ui/tokens.css";
+import "./ui/reset.css";
 
 const rootElement = document.getElementById("root");
 
