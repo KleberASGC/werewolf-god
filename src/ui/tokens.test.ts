@@ -108,3 +108,37 @@ describe("theme-color", () => {
     }
   });
 });
+
+describe("component styles", () => {
+  const uiDir = dirname(fileURLToPath(import.meta.url));
+  const componentCss = ["primitives", "choice-grid", "feedback-components", "progress-components"].map(
+    (name) => ({ name, css: readFileSync(join(uiDir, `${name}.css`), "utf8") }),
+  );
+
+  for (const { name, css } of componentCss) {
+    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const selector = rule[1].trim().replace(/\s+/g, " ");
+      const foreground = rule[2].match(/(?:^|[\s;])color:\s*var\(--([a-z-]+)\)/)?.[1];
+      const background = rule[2].match(/background(?:-color)?:\s*var\(--([a-z-]+)\)/)?.[1];
+      if (!foreground || !background) continue;
+
+      for (const theme of ["dusk", "night", "day"]) {
+        it(`${name}.css ${theme}: ${selector} (--${foreground} on --${background}) ≥ 4.5:1`, () => {
+          const ratio = contrastRatio(scopes[theme][foreground], scopes[theme][background]);
+          assert.ok(ratio >= 4.5, `${ratio.toFixed(2)}:1`);
+        });
+      }
+    }
+  }
+
+  it("reset.css não ganha de classes de componentes (especificidade zero via :where)", () => {
+    const resetCss = readFileSync(join(uiDir, "reset.css"), "utf8");
+    const selectors = [...resetCss.matchAll(/([^{}]+)\{/g)].map((match) => match[1].trim());
+    const elementResets = selectors.filter((selector) => /\b(button|input|select|textarea|h1)\b/.test(selector));
+
+    assert.ok(elementResets.length > 0);
+    for (const selector of elementResets) {
+      assert.match(selector, /^:where\(\[data-theme\]\) :where\(/, selector);
+    }
+  });
+});

@@ -18,16 +18,11 @@
   box-sizing: inherit;
 }
 
-[data-theme] button,
-[data-theme] input,
-[data-theme] select,
-[data-theme] textarea {
+:where([data-theme]) :where(button, input, select, textarea) {
   font: inherit;
   color: inherit;
 }
 
-[data-theme] h1,
-[data-theme] h2,
-[data-theme] h3 {
+:where([data-theme]) :where(h1, h2, h3) {
   font-family: var(--font-display);
 }
