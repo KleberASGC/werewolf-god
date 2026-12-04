@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
+import { applyThemeColor, THEME_COLORS, type ThemeName } from "./theme-color";
 
 const tokensCss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "tokens.css"), "utf8");
 
@@ -78,4 +79,32 @@ describe("tokens.css contrast (WCAG AA, ≥ 4.5:1)", () => {
       });
     }
   }
+});
+
+describe("theme-color", () => {
+  for (const theme of ["dusk", "night", "day"] as const satisfies readonly ThemeName[]) {
+    it(`${theme}: usa a cor de fundo definida nos tokens`, () => {
+      assert.equal(THEME_COLORS[theme].toLowerCase(), scopes[theme].bg.toLowerCase());
+    });
+  }
+
+  it("atualiza a meta tag para o tema ativo", () => {
+    const meta = { content: "" };
+    const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { querySelector: () => meta },
+    });
+
+    try {
+      applyThemeColor("night");
+      assert.equal(meta.content, THEME_COLORS.night);
+    } finally {
+      if (previousDocument) {
+        Object.defineProperty(globalThis, "document", previousDocument);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
+  });
 });

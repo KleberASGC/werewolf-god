@@ -31,10 +31,6 @@ Estes itens já têm suas dependências concluídas:
 2. **P1-02, P1-07 e P1-08 (ECO):** primitivas visuais, transição e shell/rotas,
    liberados pelas fundações de P1-01/P0-07.
 
-P1-01 está marcado como parcial porque a base de tokens e fontes está pronta,
-mas a aplicação dinâmica do `theme-color` ainda precisa ser ligada à seleção
-de tema (P1-08/P5-03).
-
 ## Fase 0 — Fundações
 
 | ID | Tarefa | Tam. | Modelo | Depende de | Status |
@@ -52,7 +48,7 @@ de tema (P1-08/P5-03).
 
 | ID | Tarefa | Tam. | Modelo | Depende de | Status |
 |---|---|:---:|---|---|---|
-| P1-01 | Dependências, tokens dos três temas e fontes | M | ECO | — | 🟡 Parcial |
+| P1-01 | Dependências, tokens dos três temas e fontes | M | ECO | — | ✅ Concluído |
 | P1-02 | Primitivos e galeria `#/design` | M | ECO | P1-01 | ⬜ Pendente |
 | P1-03 | `PlayerTile` e `ChoiceGrid` | M | ECO | P1-02 | ⬜ Pendente |
 | P1-04 | `ConfirmSheet`, `AckStrip`, `ScriptCard`, `SecretCard` | M | ECO | P1-02 | ⬜ Pendente |
@@ -144,6 +140,11 @@ de tema (P1-08/P5-03).
   persistência, status/erros, proteção `beforeunload`, relógio e retomada de
   votação decidida. Testes cobrem bloqueio de transição durante salvamento,
   estado mantido após falha do IndexedDB e controles desabilitados na tela.
+- **P1-01:** dependências e fontes estão instaladas e carregadas pelo Vite;
+  `tokens.css` define os três temas e o reset permanece escopado a `[data-theme]`
+  para preservar o legado. O teste verifica contraste AA, sincronismo das cores
+  de fundo com `theme-color` e atualização da meta tag. A seleção de tema e sua
+  ligação ao AppShell serão introduzidas na integração de P1-08.
 
 ## Atualização do roadmap
 
