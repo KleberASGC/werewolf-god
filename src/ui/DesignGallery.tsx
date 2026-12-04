@@ -1,4 +1,6 @@
 import { ChevronLeft, Moon } from "lucide-react";
+import { ChoiceGrid } from "./choice-grid";
+import { PlayerTile } from "./player-tile";
 import { Button, Card, Chip, IconButton, Screen } from "./primitives";
 import type { ThemeName } from "./theme-color";
 
@@ -50,6 +52,23 @@ export function DesignGallery() {
                 <Chip tone="warning">Atenção</Chip>
                 <Chip tone="danger">Perigo</Chip>
               </div>
+            </div>
+            <div className="design-gallery__section">
+              <h3>Escolhas e jogadores</h3>
+              <ChoiceGrid
+                label="Escolha um participante"
+                options={[
+                  { value: "ana", label: "Ana" },
+                  { value: "bia", label: "Bia" },
+                  { value: "caio", label: "Caio", disabledReason: "Já foi escolhido." },
+                ]}
+              />
+              <PlayerTile
+                className="design-gallery__player"
+                name="Marina Costa"
+                roleLabel="Vidente · visão do mestre"
+                status="Viva"
+              />
             </div>
             <Card className="design-gallery__card">
               <div className="design-gallery__card-heading">

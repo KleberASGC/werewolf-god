@@ -69,6 +69,10 @@
   margin-top: 24px;
 }
 
+.design-gallery__player {
+  margin-top: 16px;
+}
+
 .design-gallery__card-heading {
   display: flex;
   align-items: center;

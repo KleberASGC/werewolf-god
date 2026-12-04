@@ -28,8 +28,8 @@ Estes itens já têm suas dependências concluídas:
 
 1. **P2-01 (ADV):** modelo `Slide`, deck da noite e commits; liberada por
    P0-02 e P0-03 e é o caminho crítico para o núcleo do guia.
-2. **P1-03 a P1-06 (ECO):** componentes de escolha, confirmação, progresso e
-   timer, agora liberados por P1-02.
+2. **P1-04 a P1-06 (ECO):** componentes de confirmação, progresso e timer,
+   liberados por P1-02.
 3. **P1-07 e P1-08 (ECO):** transição e shell/rotas, liberados por P1-01/P0-07.
 
 ## Fase 0 — Fundações
@@ -51,7 +51,7 @@ Estes itens já têm suas dependências concluídas:
 |---|---|:---:|---|---|---|
 | P1-01 | Dependências, tokens dos três temas e fontes | M | ECO | — | ✅ Concluído |
 | P1-02 | Primitivos e galeria `#/design` | M | ECO | P1-01 | ✅ Concluído |
-| P1-03 | `PlayerTile` e `ChoiceGrid` | M | ECO | P1-02 | ⬜ Pendente |
+| P1-03 | `PlayerTile` e `ChoiceGrid` | M | ECO | P1-02 | ✅ Concluído |
 | P1-04 | `ConfirmSheet`, `AckStrip`, `ScriptCard`, `SecretCard` | M | ECO | P1-02 | ⬜ Pendente |
 | P1-05 | `ProgressRail` e `PhaseStepper` | S | ECO | P1-02 | ⬜ Pendente |
 | P1-06 | `TimerRing` | S | ECO | P1-02 | ⬜ Pendente |
@@ -155,6 +155,13 @@ Estes itens já têm suas dependências concluídas:
   e renderização. `npm test` passou com 183 testes; `npm run build` passou.
   A galeria foi conferida em 360 px sem overflow horizontal; P1-08 continuará
   responsável pelo roteador completo.
+- **P1-03:** `src/ui/choice-grid.tsx` implementa busca sem distinção de
+  acentos, radiogroup para escolha única, seleção múltipla com limite,
+  navegação por setas/Home/End e busca por digitação. Opções indisponíveis
+  ficam recolhidas e, ao expandir, exibem o motivo; `PlayerTile` mostra
+  iniciais, nome e status, com papel opcional para contextos do mestre.
+  `choice-grid.test.tsx` cobre seleção por teclado, filtro, limite e 75 opções.
+  `npm test` passou com 187 testes; `npm run build` passou.
 
 ## Atualização do roadmap
 
