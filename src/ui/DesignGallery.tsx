@@ -1,5 +1,7 @@
 import { ChevronLeft, Moon } from "lucide-react";
+import { useState } from "react";
 import { ChoiceGrid } from "./choice-grid";
+import { AckStrip, ConfirmSheet, ScriptCard, SecretCard } from "./feedback-components";
 import { PlayerTile } from "./player-tile";
 import { Button, Card, Chip, IconButton, Screen } from "./primitives";
 import type { ThemeName } from "./theme-color";
@@ -11,6 +13,8 @@ const THEMES: readonly { name: ThemeName; label: string }[] = [
 ];
 
 export function DesignGallery() {
+  const [confirmed, setConfirmed] = useState(false);
+
   return (
     <main className="design-gallery">
       <header className="design-gallery__heading">
@@ -69,6 +73,31 @@ export function DesignGallery() {
                 roleLabel="Vidente · visão do mestre"
                 status="Viva"
               />
+            </div>
+            <div className="design-gallery__section">
+              <h3>Confirmação e conteúdo</h3>
+              <div className="design-gallery__controls">
+                <ConfirmSheet
+                  consequence="A partida atual será removida deste dispositivo."
+                  onConfirm={() => setConfirmed(true)}
+                  summary="Esta ação não pode ser desfeita."
+                  theme={name}
+                  title="Excluir partida?"
+                  trigger={<Button variant="secondary">Prévia de confirmação</Button>}
+                  variant="danger"
+                />
+              </div>
+              {confirmed && (
+                <AckStrip className="design-gallery__ack" tone="success">
+                  A confirmação de demonstração foi acionada.
+                </AckStrip>
+              )}
+              <ScriptCard eyebrow="Narração" title="A aldeia adormece">
+                <p>Todos fecham os olhos. O mestre inicia a primeira noite.</p>
+              </ScriptCard>
+              <SecretCard title="Seu papel é Vidente">
+                <p>À noite, escolha uma pessoa para descobrir seu alinhamento.</p>
+              </SecretCard>
             </div>
             <Card className="design-gallery__card">
               <div className="design-gallery__card-heading">

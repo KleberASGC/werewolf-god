@@ -69,6 +69,16 @@
   margin-top: 24px;
 }
 
+.design-gallery__section > .ui-script-card,
+.design-gallery__section > .ui-secret-card,
+.design-gallery__section > .ui-ack-strip {
+  margin-top: 12px;
+}
+
+.design-gallery__ack {
+  margin-top: 12px;
+}
+
 .design-gallery__player {
   margin-top: 16px;
 }
