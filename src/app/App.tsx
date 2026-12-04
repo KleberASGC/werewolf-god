@@ -49,6 +49,7 @@ import {
 } from "../infrastructure/game-repository";
 import { INITIAL_ROLE_COUNTS, ROLE_FACTIONS, ROLE_MORE_INFO, ROLE_SUMMARIES } from "../content/roles";
 import { RoleIllustration } from "../ui/RoleEmblem";
+import { DesignGallery } from "../ui/DesignGallery";
 import { errorMessage, getRoleCounts, playerName } from "./app-helpers";
 import { GameEditor } from "./GameEditor";
 import { PlayerRoster } from "./PlayerRoster";
@@ -1139,6 +1140,7 @@ function MasterConsole({
 }
 
 function App() {
+  const [hash, setHash] = useState(() => window.location.hash);
   const [games, setGames] = useState<Game[]>([]);
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [editingGameId, setEditingGameId] = useState<string | null>(null);
@@ -1158,6 +1160,12 @@ function App() {
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupError, setBackupError] = useState("");
   const [backupNotice, setBackupNotice] = useState("");
+
+  useEffect(() => {
+    const handleHashChange = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -1437,6 +1445,10 @@ function App() {
     } finally {
       setBackupBusy(false);
     }
+  }
+
+  if (import.meta.env?.DEV && hash === "#/design") {
+    return <DesignGallery />;
   }
 
   if (activeMatch) {

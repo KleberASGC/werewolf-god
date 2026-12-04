@@ -6,6 +6,8 @@ import "@fontsource-variable/fraunces";
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "./ui/tokens.css";
 import "./ui/reset.css";
+import "./ui/primitives.css";
+import "./ui/design-gallery.css";
 
 const rootElement = document.getElementById("root");
 

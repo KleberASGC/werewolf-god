@@ -1,0 +1,188 @@
+.ui-screen {
+  min-width: 0;
+  min-height: 100%;
+  padding: clamp(24px, 5vw, 48px);
+  color: var(--text);
+  background: var(--bg);
+}
+
+.ui-screen__content {
+  width: min(100%, 560px);
+  margin: 0 auto;
+}
+
+.ui-screen__header {
+  margin-bottom: 24px;
+}
+
+.ui-screen__header h2 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(28px, 7vw, 40px);
+  line-height: 1.15;
+}
+
+.ui-screen__eyebrow {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
+.ui-screen__description {
+  margin: 12px 0 0;
+  color: var(--text-muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.ui-button-wrapper {
+  display: inline-flex;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.ui-button {
+  display: inline-flex;
+  min-width: 48px;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-fast) ease;
+}
+
+.ui-button--primary {
+  min-height: 56px;
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+
+.ui-button--secondary {
+  border-color: var(--line);
+  color: var(--text);
+  background: transparent;
+}
+
+.ui-button--tertiary {
+  color: var(--text);
+  background: transparent;
+}
+
+.ui-button--danger {
+  color: var(--accent-ink);
+  background: var(--danger);
+}
+
+.ui-button:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+
+.ui-button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.ui-button:focus-visible {
+  outline: 3px solid var(--info);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.ui-button:disabled {
+  border-color: var(--line);
+  color: var(--text-muted);
+  background: var(--surface);
+  cursor: not-allowed;
+  opacity: 0.78;
+}
+
+.ui-icon-button {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0;
+}
+
+.ui-icon-button svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ui-disabled-reason {
+  max-width: 28rem;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ui-chip {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.ui-chip--info {
+  border-color: var(--info);
+  color: var(--info);
+}
+
+.ui-chip--success {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.ui-chip--warning {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.ui-chip--danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.ui-card {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  background: var(--surface);
+}
+
+.ui-card > :first-child {
+  margin-top: 0;
+}
+
+.ui-card > :last-child {
+  margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-button {
+    transition: none;
+  }
+}

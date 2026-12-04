@@ -28,8 +28,9 @@ Estes itens já têm suas dependências concluídas:
 
 1. **P2-01 (ADV):** modelo `Slide`, deck da noite e commits; liberada por
    P0-02 e P0-03 e é o caminho crítico para o núcleo do guia.
-2. **P1-02, P1-07 e P1-08 (ECO):** primitivas visuais, transição e shell/rotas,
-   liberados pelas fundações de P1-01/P0-07.
+2. **P1-03 a P1-06 (ECO):** componentes de escolha, confirmação, progresso e
+   timer, agora liberados por P1-02.
+3. **P1-07 e P1-08 (ECO):** transição e shell/rotas, liberados por P1-01/P0-07.
 
 ## Fase 0 — Fundações
 
@@ -49,7 +50,7 @@ Estes itens já têm suas dependências concluídas:
 | ID | Tarefa | Tam. | Modelo | Depende de | Status |
 |---|---|:---:|---|---|---|
 | P1-01 | Dependências, tokens dos três temas e fontes | M | ECO | — | ✅ Concluído |
-| P1-02 | Primitivos e galeria `#/design` | M | ECO | P1-01 | ⬜ Pendente |
+| P1-02 | Primitivos e galeria `#/design` | M | ECO | P1-01 | ✅ Concluído |
 | P1-03 | `PlayerTile` e `ChoiceGrid` | M | ECO | P1-02 | ⬜ Pendente |
 | P1-04 | `ConfirmSheet`, `AckStrip`, `ScriptCard`, `SecretCard` | M | ECO | P1-02 | ⬜ Pendente |
 | P1-05 | `ProgressRail` e `PhaseStepper` | S | ECO | P1-02 | ⬜ Pendente |
@@ -145,6 +146,15 @@ Estes itens já têm suas dependências concluídas:
   para preservar o legado. O teste verifica contraste AA, sincronismo das cores
   de fundo com `theme-color` e atualização da meta tag. A seleção de tema e sua
   ligação ao AppShell serão introduzidas na integração de P1-08.
+- **P1-02:** `src/ui/primitives.tsx` implementa `Button` (quatro níveis e estado
+  de carregamento), `IconButton`, `Chip`, `Card` e `Screen`. Os botões mantêm
+  alvos de pelo menos 48 px, foco visível e motivo visível/associado por
+  `aria-describedby` quando desabilitados. A galeria `#/design` mostra estados
+  dos componentes nos três temas e só é habilitada em desenvolvimento.
+  `src/ui/primitives.test.tsx` cobre níveis, carregamento, motivo desabilitado
+  e renderização. `npm test` passou com 183 testes; `npm run build` passou.
+  A galeria foi conferida em 360 px sem overflow horizontal; P1-08 continuará
+  responsável pelo roteador completo.
 
 ## Atualização do roadmap
 
