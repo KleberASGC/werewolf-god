@@ -1,0 +1,181 @@
+.ui-progress-rail__steps,
+.ui-phase-stepper__steps {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-progress-rail__step {
+  min-width: 0;
+  flex: 1;
+}
+
+.ui-progress-rail__button,
+.ui-progress-rail__item {
+  display: flex;
+  min-height: 48px;
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border: 0;
+  color: var(--text-muted);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+
+.ui-progress-rail__button {
+  cursor: pointer;
+}
+
+.ui-progress-rail__button:focus-visible {
+  border-radius: 4px;
+  outline: 3px solid var(--info);
+  outline-offset: 3px;
+}
+
+.ui-progress-rail__segment {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.ui-progress-rail__step--past .ui-progress-rail__segment,
+.ui-progress-rail__step--current .ui-progress-rail__segment {
+  background: var(--accent);
+}
+
+.ui-progress-rail__step--current .ui-progress-rail__segment {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+
+.ui-progress-rail__step--future .ui-progress-rail__item {
+  cursor: not-allowed;
+}
+
+.ui-progress-rail__label {
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+
+.ui-progress-rail__step--current .ui-progress-rail__label {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.ui-phase-stepper {
+  overflow-x: auto;
+}
+
+.ui-phase-stepper__steps {
+  min-width: max-content;
+  align-items: center;
+  gap: 12px;
+}
+
+.ui-phase-stepper__step {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.ui-phase-stepper__marker {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--text-muted);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ui-phase-stepper__step--past .ui-phase-stepper__marker,
+.ui-phase-stepper__step--current .ui-phase-stepper__marker {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+
+.ui-phase-stepper__step--current {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.ui-phase-stepper__step--future {
+  opacity: 0.8;
+}
+
+.ui-timer-ring {
+  position: relative;
+  display: grid;
+  width: min(100%, 240px);
+  aspect-ratio: 1;
+  place-items: center;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(64px, 22vw, 120px);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-timer-ring__graphic {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+
+.ui-timer-ring__track,
+.ui-timer-ring__progress {
+  fill: none;
+  stroke-width: 5;
+}
+
+.ui-timer-ring__track {
+  stroke: var(--line);
+}
+
+.ui-timer-ring__progress {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--dur-base) linear;
+}
+
+.ui-timer-ring--expired .ui-timer-ring__progress {
+  stroke: var(--danger);
+}
+
+.ui-timer-ring__time {
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-timer-ring__progress {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .ui-progress-rail__segment,
+  .ui-phase-stepper__marker,
+  .ui-timer-ring__track,
+  .ui-timer-ring__progress {
+    forced-color-adjust: auto;
+  }
+}

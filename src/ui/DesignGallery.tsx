@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ChoiceGrid } from "./choice-grid";
 import { AckStrip, ConfirmSheet, ScriptCard, SecretCard } from "./feedback-components";
 import { PlayerTile } from "./player-tile";
+import { PhaseStepper, ProgressRail, TimerRing } from "./progress-components";
 import { Button, Card, Chip, IconButton, Screen } from "./primitives";
 import type { ThemeName } from "./theme-color";
 
@@ -73,6 +74,20 @@ export function DesignGallery() {
                 roleLabel="Vidente · visão do mestre"
                 status="Viva"
               />
+            </div>
+            <div className="design-gallery__section">
+              <h3>Progresso e tempo</h3>
+              <ProgressRail
+                currentIndex={2}
+                label="Progresso da noite"
+                onSelect={() => undefined}
+                steps={["Lobisomens", "Guarda", "Vidente", "Amanhecer"]}
+              />
+              <PhaseStepper
+                currentIndex={1}
+                steps={["Noite", "Amanhecer", "Discussão", "Votação"]}
+              />
+              <TimerRing remainingMs={94_000} totalMs={180_000} />
             </div>
             <div className="design-gallery__section">
               <h3>Confirmação e conteúdo</h3>

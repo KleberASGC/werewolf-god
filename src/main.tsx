@@ -9,6 +9,7 @@ import "./ui/reset.css";
 import "./ui/primitives.css";
 import "./ui/choice-grid.css";
 import "./ui/feedback-components.css";
+import "./ui/progress-components.css";
 import "./ui/design-gallery.css";
 
 const rootElement = document.getElementById("root");

@@ -28,9 +28,8 @@ Estes itens já têm suas dependências concluídas:
 
 1. **P2-01 (ADV):** modelo `Slide`, deck da noite e commits; liberada por
    P0-02 e P0-03 e é o caminho crítico para o núcleo do guia.
-2. **P1-05 e P1-06 (ECO):** componentes de progresso e timer, liberados por
-   P1-02.
-3. **P1-07 e P1-08 (ECO):** transição e shell/rotas, liberados por P1-01/P0-07.
+2. **P1-07 e P1-08 (ECO):** transição e shell/rotas, liberados por P1-01/P0-07;
+   podem avançar em paralelo.
 
 ## Fase 0 — Fundações
 
@@ -53,8 +52,8 @@ Estes itens já têm suas dependências concluídas:
 | P1-02 | Primitivos e galeria `#/design` | M | ECO | P1-01 | ✅ Concluído |
 | P1-03 | `PlayerTile` e `ChoiceGrid` | M | ECO | P1-02 | ✅ Concluído |
 | P1-04 | `ConfirmSheet`, `AckStrip`, `ScriptCard`, `SecretCard` | M | ECO | P1-02 | ✅ Concluído |
-| P1-05 | `ProgressRail` e `PhaseStepper` | S | ECO | P1-02 | ⬜ Pendente |
-| P1-06 | `TimerRing` | S | ECO | P1-02 | ⬜ Pendente |
+| P1-05 | `ProgressRail` e `PhaseStepper` | S | ECO | P1-02 | ✅ Concluído |
+| P1-06 | `TimerRing` | S | ECO | P1-02 | ✅ Concluído |
 | P1-07 | `SlideTransition` e política de movimento | S | ECO | P1-01 | ⬜ Pendente |
 | P1-08 | Hash router e `AppShell` | M | ECO | P0-07 | ⬜ Pendente |
 
@@ -169,6 +168,12 @@ Estes itens já têm suas dependências concluídas:
   componentes nos três temas. Testes jsdom cobrem fluxo de confirmação,
   cancelamento, foco e nomes acessíveis; `npm test` passou com 190 testes e
   `npm run build` passou.
+- **P1-05/06:** `src/ui/progress-components.tsx` implementa `ProgressRail` com
+  revisão clicável apenas das etapas concluídas, `PhaseStepper` para as fases
+  macro e `TimerRing` presentacional com tempo restante em `mm:ss`, progresso
+  limitado ao intervalo e sem anúncios contínuos. A galeria exibe os
+  componentes nos três temas. Testes cobrem navegação apenas para trás,
+  estado atual, ausência de controles no stepper e renderização do timer.
 
 ## Atualização do roadmap
 
