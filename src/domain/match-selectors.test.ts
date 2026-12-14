@@ -3,7 +3,9 @@ import { describe, it } from "node:test";
 import {
   awakenCursed,
   continueAfterSeerResult,
+  recordVote,
   resolveNight,
+  resolveVoting,
   startMatch,
   startNextNight,
   submitNightCall,
@@ -11,9 +13,11 @@ import {
 import {
   getDawnReport,
   getLatestNight,
+  getLatestVote,
   getMentalistResult,
   getSeerResult,
   getSilencedPlayerId,
+  getVoteCandidateIds,
   getVoteTally,
 } from "./match-selectors";
 import type { MatchPlayer, MatchState } from "./match";
@@ -171,6 +175,50 @@ describe("match selectors", () => {
         ]),
         { counts: { c: 2 }, annulVotes: 1 },
       );
+    });
+  });
+
+  describe("votação", () => {
+    const voting = (): MatchState => {
+      const fixture = createFixture(["werewolf", "villager", "villager", "villager", "villager"]);
+      return {
+        ...fixture,
+        phase: "voting",
+        round: 1,
+        players: fixture.players.map((player) =>
+          player.id === "player-5" ? { ...player, status: "dead" as const } : player,
+        ),
+        voting: { order: ["player-1", "player-2", "player-3", "player-4"], nextVoterIndex: 0, votes: [] },
+      };
+    };
+
+    it("lista como candidatos exatamente os alvos que o motor aceita", () => {
+      const match = voting();
+      const candidates = getVoteCandidateIds(match, "player-1");
+      assert.deepEqual(candidates, ["player-2", "player-3", "player-4"]);
+      for (const player of match.players) {
+        const accepted = (() => {
+          try {
+            recordVote(match, "player-1", { kind: "player", playerId: player.id });
+            return true;
+          } catch {
+            return false;
+          }
+        })();
+        assert.equal(candidates.includes(player.id), accepted, player.id);
+      }
+    });
+
+    it("devolve a última votação apurada", () => {
+      const match = voting();
+      assert.equal(getLatestVote(match), undefined);
+      let state = match;
+      for (const voterId of match.voting!.order) {
+        state = recordVote(state, voterId, voterId === "player-2" ? { kind: "annul" } : { kind: "player", playerId: "player-2" });
+      }
+      const resolved = resolveVoting(state).match;
+      assert.equal(getLatestVote(resolved)?.exiledPlayerId, "player-2");
+      assert.equal(getLatestVote(resolved)?.round, 1);
     });
   });
 });
