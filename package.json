@@ -1,8 +1,8 @@
 {
   "name": "werewolf-god",
   "private": true,
-  "version": "1.11.2",
-  "codename": "Frostfang",
+  "version": "1.11.3",
+  "codename": "Twilight Ritual",
   "type": "module",
   "scripts": {
     "dev": "vite",
