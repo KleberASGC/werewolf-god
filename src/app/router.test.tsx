@@ -39,10 +39,13 @@ it("parses supported routes and decodes route identifiers", () => {
   assert.deepEqual(parseHashRoute("#/"), { kind: "home" });
   assert.deepEqual(parseHashRoute("#/nova"), { kind: "new-match" });
   assert.deepEqual(parseHashRoute("#/biblioteca"), { kind: "library" });
+  assert.deepEqual(parseHashRoute("#/distribuicao/game%201"), { kind: "distribution", id: "game 1" });
   assert.deepEqual(parseHashRoute("#/partida/game%201"), { kind: "match", id: "game 1" });
   assert.deepEqual(parseHashRoute("#/guia/game-1"), { kind: "guide", id: "game-1" });
   assert.deepEqual(parseHashRoute("#/personagens"), { kind: "characters" });
+  assert.deepEqual(parseHashRoute("#/backup"), { kind: "backup" });
   assert.deepEqual(parseHashRoute("#/legacy"), { kind: "legacy" });
+  assert.deepEqual(parseHashRoute("#/legacy/game%201"), { kind: "legacy", gameId: "game 1" });
 });
 
 it("limits the design route to development and falls back home for unknown routes", () => {

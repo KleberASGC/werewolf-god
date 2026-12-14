@@ -1,7 +1,7 @@
 # Werewolf Moderator — Plano de redesign UX/UI (guiado por slides)
 
 > Base: `docs/UX-REDESIGN-BRIEF.md` (repositório). Discovery feito sobre o código real (v1.9.0, 108 testes passando).
-> Este documento é só planejamento: nenhum arquivo do repositório foi alterado.
+> A implementação avança por tarefa; o status de cada item está em `docs/roadmap.md`.
 
 ## 0. Decisões já tomadas (respostas do responsável)
 

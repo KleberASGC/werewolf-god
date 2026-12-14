@@ -114,6 +114,45 @@ async function settle() {
 }
 
 describe("GuidePlayer", () => {
+  it("keeps roles hidden in the menu, shows detailed history and confirms exit", async () => {
+    renderDefaultPlayer(atDawn());
+    assert.equal(screen.queryByRole("button", { name: "Reiniciar partida" }), null);
+    fireEvent.click(button("Abrir menu da partida"));
+    fireEvent.click(button("Mesa"));
+    const details = screen.getAllByText("ver papel").map((summary) => summary.parentElement as HTMLDetailsElement);
+    assert.ok(details.every((item) => !item.open));
+    fireEvent.click(button("Histórico"));
+    assert.ok(screen.getByText(/Ações: Lobisomem: Escolheram eliminar Player 3/));
+    assert.ok(screen.getByText(/Protegidos: Player 4/));
+    fireEvent.click(button("Voltar à Biblioteca"));
+    assert.ok(await screen.findByRole("dialog", { name: "Sair da partida?" }));
+  });
+
+  it("only opens distribution after a restarted match is saved successfully", async () => {
+    window.history.replaceState(null, "", "/#/guia/teste");
+    const match = nightStart();
+    await saveMatch(match);
+    renderDefaultPlayer(match);
+    Object.defineProperty(IDBDatabase.prototype, "transaction", {
+      configurable: true,
+      value() { throw new Error("Falha simulada do IndexedDB"); },
+    });
+    fireEvent.click(button("Abrir menu da partida"));
+    fireEvent.click(button("Reiniciar partida"));
+    const dialog = await screen.findByRole("dialog", { name: "Reiniciar partida?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Reiniciar" }));
+    await waitFor(() => assert.ok(screen.getByText("Erro ao salvar")));
+    assert.equal(window.location.hash, "#/guia/teste");
+
+    Object.defineProperty(IDBDatabase.prototype, "transaction", {
+      configurable: true,
+      value: originalTransaction,
+    });
+    fireEvent.click(button("Tentar novamente"));
+    await waitFor(() => assert.equal(window.location.hash, "#/distribuicao/guide-player"));
+    assert.equal((await getMatch("guide-player"))?.phase, "prepared");
+  });
+
   it("renderiza o portão de preparação com texto e avanço acessíveis", async () => {
     renderDefaultPlayer(createFixture(ROLES));
 

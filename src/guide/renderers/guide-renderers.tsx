@@ -161,7 +161,7 @@ function describeNightAction(match: MatchState, record: NightActionRecord): stri
     case "cupid-link":
       return `Ligou ${name(record.action.firstTargetId)} e ${name(record.action.secondTargetId)}.`;
     case "hooker-sleep":
-      return `Impediu ${name(record.action.targetId)} de agir.`;
+      return `Dormiu com ${name(record.action.targetId)}.`;
     case "mentalist-compare":
       return `Comparou ${name(record.action.firstTargetId)} e ${name(record.action.secondTargetId)}.`;
     case "priest-protect":
@@ -466,7 +466,7 @@ function VoteResultRenderer({ match, slide }: SlideRenderContext) {
   );
 }
 
-function describeHistoryEntry(match: MatchState, entry: MatchState["history"][number]): string {
+export function describeHistoryEntry(match: MatchState, entry: MatchState["history"][number]): string {
   if (entry.type === "night-resolved") {
     const eliminated = entry.eliminatedPlayerIds.map((id) => playerName(match, id));
     const announcement = eliminated.length
