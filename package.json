@@ -1,8 +1,8 @@
 {
   "name": "werewolf-god",
   "private": true,
-  "version": "1.10.0",
-  "codename": "Eternal Night",
+  "version": "1.11.0",
+  "codename": "Obsidian Moon",
   "type": "module",
   "scripts": {
     "dev": "vite",
