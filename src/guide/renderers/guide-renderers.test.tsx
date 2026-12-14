@@ -566,6 +566,10 @@ it("renders the public vote outcome, Cupido deaths, and collapsed tally", () => 
       outcome: "exiled",
       annulVotes: 0,
       counts: { "player-3": 3 },
+      votes: [
+        { voterId: "player-1", choice: { kind: "player", playerId: "player-3" } },
+        { voterId: "player-2", choice: { kind: "annul" } },
+      ],
       exiledPlayerId: "player-3",
       linkedEliminatedPlayerIds: ["player-4"],
     },
@@ -574,6 +578,11 @@ it("renders the public vote outcome, Cupido deaths, and collapsed tally", () => 
   assert.ok(screen.getByText("Player 3 saiu da partida. Não revele o papel."));
   assert.ok(screen.getByText("Player 4 também saiu por causa do vínculo."));
   assert.equal(screen.getByText("Ver votos apurados").closest("details")?.open, false);
+  const individualVotes = screen.getByText("Ver votos individuais (privados)");
+  assert.equal(individualVotes.closest("details")?.open, false);
+  fireEvent.click(individualVotes);
+  assert.ok(screen.getByText("Player 1: Votou em Player 3."));
+  assert.ok(screen.getByText("Player 2: Anulou o voto."));
 });
 
 it("renders all annulment outcome variants without identifying a player", () => {
@@ -610,10 +619,13 @@ it("summarizes the winner and history, keeps roles hidden until requested, and o
       {
         type: "night-resolved",
         round: 1,
-        actions: [],
+        actions: [
+          { role: "werewolf", action: { kind: "werewolf-attack", targetId: "player-3" } },
+          { role: "bodyguard", action: { kind: "bodyguard-protect", targetId: "player-4" } },
+        ],
         eliminatedPlayerIds: ["player-3"],
-        protectedPlayerIds: [],
-        blockedAttackTargetIds: [],
+        protectedPlayerIds: ["player-4"],
+        blockedAttackTargetIds: ["player-4"],
         investigations: [],
       },
       {
@@ -622,12 +634,16 @@ it("summarizes the winner and history, keeps roles hidden until requested, and o
         outcome: "exiled",
         annulVotes: 0,
         counts: { "player-1": 3 },
+        votes: [
+          { voterId: "player-2", choice: { kind: "player", playerId: "player-1" } },
+          { voterId: "player-3", choice: { kind: "annul" } },
+        ],
         exiledPlayerId: "player-1",
       },
     ],
   };
   let replays = 0;
-  renderSlide(match, {
+  const view = renderSlide(match, {
     id: "end:summary",
     kind: "summary",
     phase: "end",
@@ -639,18 +655,54 @@ it("summarizes the winner and history, keeps roles hidden until requested, and o
   }, { onReplay: () => { replays += 1; } });
 
   assert.ok(screen.getByText("Time vencedor: Vila."));
-  assert.ok(screen.getByText("Noite 1: Player 3 não sobreviveu."));
   assert.ok(screen.getByText((_, element) =>
-    element?.tagName === "LI" && element.textContent?.startsWith("Votação da rodada 1: Player 1 saiu da partida")));
-  assert.equal(screen.queryByText("Player 1"), null);
+    element?.tagName === "LI" && element.textContent?.startsWith("Noite 1: Player 3 não sobreviveu.")));
+  assert.ok(screen.getByText((_, element) =>
+    element?.tagName === "LI" &&
+      element.textContent?.includes("Votação da rodada 1: Player 1 saiu da partida") &&
+      element.textContent.includes("Player 2 → Player 1")));
+  const timeline = screen.getByRole("region", { name: "Linha do tempo" });
+  assert.ok(within(timeline).getByText(/Lobisomem: Escolheram eliminar Player 3/));
+  assert.ok(within(timeline).getByText(/Protegidos: Player 4/));
+  assert.ok(within(timeline).getByText(/Ataques bloqueados contra: Player 4/));
+  const rolesList = view.container.querySelector(".guide-summary__roles ul");
+  assert.ok(rolesList);
+  assert.equal(rolesList.hasAttribute("hidden"), true);
   assert.ok(
     (screen.getByRole("textbox", { name: "Resumo para compartilhar" }) as HTMLTextAreaElement)
-      .value.includes("Vencedor: Vila."),
+      .value.includes("Vencedor: Vila.") &&
+      (screen.getByRole("textbox", { name: "Resumo para compartilhar" }) as HTMLTextAreaElement)
+        .value.includes("Player 2 → Player 1"),
   );
 
   fireEvent.click(screen.getByRole("button", { name: "Revelar papéis" }));
+  assert.equal(rolesList.hasAttribute("hidden"), false);
   assert.ok(screen.getByText("Player 1"));
   assert.ok(screen.getByText("Lobisomem"));
   fireEvent.click(screen.getByRole("button", { name: "Jogar novamente com as mesmas pessoas" }));
   assert.equal(replays, 1);
+});
+
+it("keeps dawn notes private and names pending conversions and blocked attacks", () => {
+  const match = fixture(["werewolf", "villager", "villager", "villager", "villager"]);
+  renderSlide(match, {
+    id: "n1:dawn:private",
+    kind: "narration",
+    phase: "dawn",
+    status: "live",
+    tier: "ack",
+    title: "Só para você",
+    interaction: "none",
+    privateNotes: [
+      { kind: "pending-conversion", playerId: "player-2" },
+      { kind: "blocked-attack", playerId: "player-3" },
+      { kind: "silenced", playerId: "player-4" },
+    ],
+  });
+
+  const secret = screen.getByRole("article", { name: "Só para você" });
+  assert.ok(within(secret).getByText("Player 2 tem uma conversão pendente."));
+  assert.ok(within(secret).getByText("O ataque contra Player 3 foi bloqueado."));
+  assert.ok(within(secret).getByText("Player 4 está silenciado durante a discussão."));
+  assert.equal(screen.queryByRole("region", { name: "Anúncio público" }), null);
 });

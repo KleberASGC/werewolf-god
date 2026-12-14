@@ -26,12 +26,7 @@ Status: ✅ concluído · 🟡 parcial · ⬜ pendente · ⏸ bloqueado por depe
 
 Estes itens já têm suas dependências concluídas:
 
-1. **P2-09 e P2-10 (ECO):** votação/resultado e amanhecer/fim. Ambos dependem do
-   `GuidePlayer` (P2-04) e dos componentes já prontos; os renderers padrão ficam
-   em `src/guide/renderers/guide-renderers.tsx`.
-2. **P2-11 (ADV):** paridade headless, fuzz e matriz de retomada; depende só
-   de P2-01 e P2-02 e não toca na UI, então roda em paralelo com os renderers.
-3. **P3-01, P3-02, P3-03, P3-04 e P3-06 (ECO):** Home/Biblioteca, Wizard,
+1. **P3-01, P3-02, P3-03, P3-04 e P3-06 (ECO):** Home/Biblioteca, Wizard,
    distribuição secreta, catálogo e Menu/Histórico/Mesa; suas dependências
    estão concluídas, e P3-03 e P3-06 foram liberadas por P2-04.
 
@@ -73,9 +68,9 @@ Estes itens já têm suas dependências concluídas:
 | P2-06 | Renderers de escolha | M | ECO | P2-04, P1-03, P1-04 | ✅ Concluído |
 | P2-07 | Renderers de revelação e despertar do Amaldiçoado | S | ECO | P2-04 | ✅ Concluído |
 | P2-08 | Slide de discussão | M | ECO | P2-04, P1-06 | ✅ Concluído |
-| P2-09 | Slides de votação e resultado | M | ECO | P2-04, P1-03 | ⬜ Pendente |
-| P2-10 | Amanhecer, fim de jogo e resumo | M | ECO | P2-04, P0-02 | ⬜ Pendente |
-| P2-11 | Paridade headless, fuzz e matriz de retomada | L | ADV | P2-01, P2-02 | ⬜ Pendente |
+| P2-09 | Slides de votação e resultado | M | ECO | P2-04, P1-03 | ✅ Concluído |
+| P2-10 | Amanhecer, fim de jogo e resumo | M | ECO | P2-04, P0-02 | ✅ Concluído |
+| P2-11 | Paridade headless, fuzz e matriz de retomada | L | ADV | P2-01, P2-02 | ✅ Concluído |
 
 ## Fase 3 — Telas fora da partida
 
@@ -303,6 +298,35 @@ Estes itens já têm suas dependências concluídas:
   obsoleto. Os testes cobrem contagem regressiva, expiração, pausa, encerramento
   manual e o lembrete; validação desta tarefa registrada após a execução dos
   testes focados e do build.
+- **P2-09:** os renderers padrão cobrem introdução da votação, voto por
+  participante (incluindo anular), contagem parcial recolhida, revisão somente
+  leitura, decisão antecipada e os quatro desfechos possíveis. O resultado
+  apresenta a apuração e, quando `VoteHistoryEntry.votes` existe, votos
+  individuais recolhidos; históricos antigos sem esse campo continuam
+  renderizando normalmente. O anúncio preserva a regra de não revelar o papel e
+  inclui eliminações por vínculo. Testes dos estados e dos votos individuais
+  passaram.
+- **P2-10:** amanhecer mantém o anúncio público separado das notas privadas
+  (conversão pendente, ataques bloqueados e silenciado). O resumo exibe vencedor,
+  papéis somente após solicitação, linha do tempo com ações noturnas, mortes,
+  proteções, ataques bloqueados e votos quando disponíveis, além de compartilhar
+  o texto e oferecer replay quando o callback é fornecido. `guide-renderers.test.tsx`
+  cobre privacidade, histórico detalhado, votos opcionais e replay.
+  `npm test`, `npm run typecheck` e `npm run build` passaram.
+- **P2-11:** `src/guide/headless-player.ts` (apoio de teste) joga partidas
+  completas de duas formas em sincronia, com decisões sem estado derivadas de
+  uma semente: só pelos slides (`getLiveSlide` + `commit.run`) e direto pelo
+  motor. `src/guide/headless.test.ts` compara os dois `MatchState` a cada passo
+  e cobre: (a) paridade; (b) fuzz com 220 composições/jogos determinísticos
+  (5–25 jogadores, escolhas só entre opções `allowed`), exigindo término, estado
+  aceito por `isMatch`, deck com ids únicos, um commit fora do fim e nenhuma
+  noite sem alvo válido, além de cobertura das fases, dos estados da discussão,
+  do despertar do Amaldiçoado, da votação decidida antes do fim e dos dois
+  vencedores; (c) retomada: a cada passo, `saveMatch`/`getMatch` devolve o mesmo
+  estado e o mesmo deck/slide vivo, e retomar em qualquer passo termina na mesma
+  partida. Desvio: `isMatch` passou a ser exportado de `game-repository.ts`
+  (extração aditiva). A suíte do fuzz leva ~12 s (< 60 s). Nenhuma regra nova
+  foi encontrada no guia; `npm test` (326 testes) e `npm run build` passaram.
 
 ## Atualização do roadmap
 

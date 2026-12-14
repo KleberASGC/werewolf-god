@@ -1,7 +1,7 @@
 import { LockKeyhole } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { describeNightCall, type NightCallDraft, type NightCallSlot, type NightCallSlotId } from "../../domain/night-calls";
-import { NIGHT_ROLE_ORDER, ROLE_LABELS, type NightRole, type RoleId } from "../../domain/ruleset-v1";
+import { NIGHT_ROLE_ORDER, ROLE_LABELS, type NightRole } from "../../domain/ruleset-v1";
 import type { MatchState, NightAction, NightActionRecord, VoteChoice, VoteHistoryEntry } from "../../domain/match";
 import { ChoiceGrid, type ChoiceOption } from "../../ui/choice-grid";
 import { AckStrip, ScriptCard, SecretCard } from "../../ui/feedback-components";
@@ -282,6 +282,31 @@ function VoteTallyDetails({
   );
 }
 
+function VoteRecordsDetails({
+  match,
+  votes,
+}: {
+  match: MatchState;
+  votes: NonNullable<VoteHistoryEntry["votes"]>;
+}) {
+  return (
+    <details className="guide-vote__tally">
+      <summary>Ver votos individuais (privados)</summary>
+      {votes.length ? (
+        <ul aria-label="Votos individuais">
+          {votes.map(({ voterId, choice }, index) => (
+            <li key={`${voterId}:${index}`}>
+              {playerName(match, voterId)}: {voteChoiceLabel(match, choice)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Nenhum voto individual foi registrado.</p>
+      )}
+    </details>
+  );
+}
+
 function VotingIntroRenderer({ match, slide }: Pick<SlideRenderContext, "match" | "slide">) {
   const vote = slide.vote;
   if (!vote || vote.index !== undefined) {
@@ -435,6 +460,7 @@ function VoteResultRenderer({ match, slide }: SlideRenderContext) {
           summary="Ver votos apurados"
           tally={{ counts: result.counts, annulVotes: result.annulVotes }}
         />
+        {result.votes && <VoteRecordsDetails match={match} votes={result.votes} />}
       </section>
     </div>
   );
@@ -443,16 +469,40 @@ function VoteResultRenderer({ match, slide }: SlideRenderContext) {
 function describeHistoryEntry(match: MatchState, entry: MatchState["history"][number]): string {
   if (entry.type === "night-resolved") {
     const eliminated = entry.eliminatedPlayerIds.map((id) => playerName(match, id));
-    return eliminated.length
+    const announcement = eliminated.length
       ? `Noite ${entry.round}: ${eliminated.join(", ")} não sobreviveu.`
       : `Noite ${entry.round}: ninguém morreu.`;
+    const actions = entry.actions.map(
+      (record) => `${ROLE_LABELS[record.role]}: ${describeNightAction(match, record)}`,
+    );
+    const notes = [
+      actions.length ? `Ações: ${actions.join(" ")}` : undefined,
+      entry.protectedPlayerIds.length
+        ? `Protegidos: ${entry.protectedPlayerIds.map((id) => playerName(match, id)).join(", ")}.`
+        : undefined,
+      entry.blockedAttackTargetIds.length
+        ? `Ataques bloqueados contra: ${entry.blockedAttackTargetIds.map((id) => playerName(match, id)).join(", ")}.`
+        : undefined,
+      entry.convertedPlayerIds?.length
+        ? `Convertidos: ${entry.convertedPlayerIds.map((id) => playerName(match, id)).join(", ")}.`
+        : undefined,
+      entry.pendingCursedConversionPlayerIds?.length
+        ? `Conversão pendente para: ${entry.pendingCursedConversionPlayerIds.map((id) => playerName(match, id)).join(", ")}.`
+        : undefined,
+    ].filter((note): note is string => note !== undefined);
+    return [announcement, ...notes].join(" ");
   }
 
   const outcome = describeVoteOutcome(match, entry);
   const linked = entry.linkedEliminatedPlayerIds ?? [];
+  const votes = entry.votes?.length
+    ? ` Votos: ${entry.votes.map(({ voterId, choice }) =>
+      `${playerName(match, voterId)} → ${choice.kind === "annul" ? "Anular" : playerName(match, choice.playerId)}`,
+    ).join("; ")}.`
+    : "";
   return `Votação da rodada ${entry.round}: ${outcome}${
     linked.length ? ` ${linked.map((id) => playerName(match, id)).join(", ")} também saiu por causa do vínculo.` : ""
-  }`;
+  }${votes}`;
 }
 
 function buildSummaryText(match: MatchState, winningTeam = match.winner): string {
