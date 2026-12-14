@@ -7,6 +7,7 @@ import { ChoiceGrid, type ChoiceOption } from "../../ui/choice-grid";
 import { AckStrip, ScriptCard, SecretCard } from "../../ui/feedback-components";
 import { Button, Chip } from "../../ui/primitives";
 import { TimerRing } from "../../ui/progress-components";
+import { downloadBackup } from "../../infrastructure/backup-download";
 import type { VoteTally } from "../../domain/match-selectors";
 import type { Slide, SlideNote } from "../slide";
 import { CHARACTER_GUIDES } from "../character-guides";
@@ -593,9 +594,20 @@ function SummaryRenderer(context: SlideRenderContext) {
         {shareStatus && <p role="status">{shareStatus}</p>}
       </section>
       {context.onReplay && (
-        <Button disabled={context.busy} onClick={context.onReplay}>
-          Jogar novamente com as mesmas pessoas
-        </Button>
+        <>
+          <Button disabled={context.busy} onClick={context.onReplay}>
+            Jogar novamente com as mesmas pessoas
+          </Button>
+          <Button
+            disabled={context.busy}
+            onClick={() => {
+              window.location.hash = `#/distribuicao/${encodeURIComponent(context.match.id)}`;
+            }}
+            variant="secondary"
+          >
+            Jogar novamente e editar participantes
+          </Button>
+        </>
       )}
     </div>
   );
@@ -988,6 +1000,38 @@ function ChooseRenderer(context: SlideRenderContext) {
   }
 }
 
+function RecoverRenderer({ slide }: SlideRenderContext) {
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<{ tone: "success" | "warning"; text: string }>();
+
+  async function exportBackup() {
+    setBusy(true);
+    setStatus(undefined);
+    try {
+      const count = await downloadBackup();
+      setStatus({ tone: "success", text: `Backup de ${count} partida(s) exportado.` });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      setStatus({ tone: "warning", text: `Não foi possível exportar o backup: ${message}` });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="guide-renderer guide-recover">
+      <ScriptCard eyebrow="Recuperação" title={slide.title}>{scriptLines(slide)}</ScriptCard>
+      <div className="guide-recover__actions">
+        <Button disabled={busy} loading={busy} onClick={() => void exportBackup()}>Exportar backup</Button>
+        <a className="guide-recover__link" href="#/biblioteca">Voltar à Biblioteca</a>
+      </div>
+      {status && (
+        <AckStrip tone={status.tone}>{status.text}</AckStrip>
+      )}
+    </div>
+  );
+}
+
 /** Renderers padrão das etapas do guia, incluindo as escolhas noturnas. */
 export function renderGuideSlide(context: SlideRenderContext) {
   switch (context.slide.kind) {
@@ -1011,6 +1055,8 @@ export function renderGuideSlide(context: SlideRenderContext) {
       return <SummaryRenderer {...context} />;
     case "choose":
       return <ChooseRenderer {...context} />;
+    case "recover":
+      return <RecoverRenderer {...context} />;
     default:
       return null;
   }

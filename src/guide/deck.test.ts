@@ -6,7 +6,7 @@ import type { MatchPlayer, MatchState, VoteChoice } from "../domain/match";
 import { describeNightCall, type NightCallDraft } from "../domain/night-calls";
 import { NIGHT_ROLE_ORDER, type NightRole, type RoleId } from "../domain/ruleset-v1";
 import { CHARACTER_GUIDES } from "./character-guides";
-import { buildDeck, getLiveSlide } from "./deck";
+import { buildDeck, buildGuideDeck, getLiveSlide } from "./deck";
 import { GUIDE_SCRIPTS } from "./scripts";
 import type { Slide } from "./slide";
 
@@ -550,5 +550,25 @@ describe("day deck", () => {
     assert.equal(deck[0].voteResult?.exiledPlayerId, "player-1");
     assert.equal(deck[0].tier, "info");
     assert.deepEqual(deck[1].summary, { round: 1, winner: "villagers" });
+  });
+});
+
+describe("guide deck", () => {
+  it("mantém o deck normal e cai no slide de recuperação quando não há slide vivo", () => {
+    const night = startMatch(createFixture(exampleRoles));
+    assert.deepEqual(ids(buildGuideDeck(night)), ids(buildDeck(night)));
+
+    const stuck = { ...night, night: { ...night.night!, nextCallIndex: 99 } };
+    assert.equal(buildDeck(stuck).some((slide) => slide.status === "live"), false);
+    const deck = buildGuideDeck(stuck);
+    assert.deepEqual(deck.map((slide) => [slide.id, slide.kind, slide.status]), [["recover:night", "recover", "live"]]);
+    assert.equal(deck[0].commit, undefined);
+  });
+
+  it("recupera também quando o construtor do deck lança", () => {
+    const night = startMatch(createFixture(exampleRoles));
+    const broken = { ...night, night: { ...night.night!, schedule: ["desconhecido" as NightRole] } };
+    assert.throws(() => buildDeck(broken));
+    assert.equal(buildGuideDeck(broken)[0].kind, "recover");
   });
 });

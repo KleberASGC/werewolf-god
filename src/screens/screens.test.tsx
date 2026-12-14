@@ -2,8 +2,11 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { afterEach, it } from "node:test";
 import { JSDOM } from "jsdom";
+import { version as packageVersion, codename as releaseCodename } from "../../package.json";
 import { createGame } from "../domain/game";
 import { startMatch } from "../domain/match-engine";
+import { getLiveSlide } from "../guide/deck";
+import { createFuzzMatch, playMatch } from "../guide/headless-player";
 import { createMatch } from "../domain/match-setup";
 import {
   deleteGame,
@@ -21,6 +24,17 @@ Object.defineProperties(globalThis, {
   window: { configurable: true, value: dom.window },
   document: { configurable: true, value: dom.window.document },
   navigator: { configurable: true, value: dom.window.navigator },
+});
+Object.defineProperty(dom.window, "matchMedia", {
+  configurable: true,
+  value: (query: string) => ({
+    matches: query.includes("prefers-reduced-motion"),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+  }),
 });
 Object.assign(globalThis, {
   Element: dom.window.Element,
@@ -72,6 +86,7 @@ it("renders an empty Home state with links to start and browse", async () => {
   assert.ok(await screen.findByText("Tudo começa com uma nova partida."));
   assert.ok(screen.getAllByRole("link", { name: "Nova partida" }).length > 0);
   assert.ok(screen.getAllByRole("link", { name: "Biblioteca" }).length > 0);
+  assert.ok(screen.getByText(`v${packageVersion} · ${releaseCodename}`));
 });
 
 it("resumes a saved match in the guide at its live slide", async () => {
@@ -136,6 +151,47 @@ it("opens the selected unprepared game in the existing preparation flow", async 
     name: "Sortear papéis e preparar esta partida",
   }));
   assert.ok(screen.getByText(game.name));
+});
+
+it("edits and deletes an unprepared game without creating match progress", async () => {
+  const game = makeGame("screen-edit-unprepared");
+  await saveGame(game);
+  setHash("#/biblioteca");
+  render(<AppShell development={false} />);
+
+  fireEvent.click(await screen.findByRole("link", { name: "Editar cadastro" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Editar cadastro" }));
+  fireEvent.change(screen.getByLabelText("Nome da partida"), {
+    target: { value: "Cadastro atualizado" },
+  });
+  fireEvent.change(screen.getByLabelText("Nome do participante editado 1"), {
+    target: { value: "Ana" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar participante" }));
+  fireEvent.change(screen.getByLabelText("Nome do participante editado 6"), {
+    target: { value: "Eva" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Remover participante editado 5" }));
+  fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+  await waitFor(async () => {
+    const saved = (await listGames()).find(({ id }) => id === game.id);
+    assert.equal(saved?.name, "Cadastro atualizado");
+    assert.deepEqual(saved?.players.map(({ name }) => name), [
+      "Ana",
+      "Participante 2",
+      "Participante 3",
+      "Participante 4",
+      "Eva",
+    ]);
+  });
+  assert.equal(await getMatch(game.id), undefined);
+
+  act(() => setHash("#/biblioteca"));
+  fireEvent.click(await screen.findByRole("button", { name: "Excluir" }));
+  const dialog = await screen.findByRole("dialog", { name: "Excluir partida?" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+  await waitFor(async () => assert.equal((await listGames()).length, 0));
 });
 
 it("creates a 12-player match from a pasted list after live card validation", async () => {
@@ -398,4 +454,213 @@ it("shows a retryable error when saved records cannot be read", async () => {
 
   await act(async () => deleteGame("screen-corrupt-entry"));
   trackedIds.delete("screen-corrupt-entry");
+});
+
+it("plays a whole match from setup to the final summary using only the new screens", async () => {
+  setHash("#/nova");
+  render(<AppShell development={false} />);
+  fireEvent.change(screen.getByLabelText("Nome da partida"), { target: { value: "Mesa de ponta a ponta" } });
+  fireEvent.change(screen.getByLabelText(/Participantes/), { target: { value: "Ana\nBeto\nCaio\nDora\nEva" } });
+  for (let step = 0; step < 3; step += 1) fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Criar partida" }));
+
+  assert.ok(await screen.findByRole("heading", { name: "Distribuição secreta" }));
+  const game = (await listGames()).find(({ name }) => name === "Mesa de ponta a ponta");
+  assert.ok(game);
+  trackedIds.add(game.id);
+  fireEvent.click(screen.getByRole("button", { name: "Começar a noite 1" }));
+  const startDialog = await screen.findByRole("dialog", { name: "Começar a noite 1?" });
+  fireEvent.click(within(startDialog).getByRole("button", { name: "Começar a noite 1" }));
+  await screen.findByRole("region", { name: "Guia da partida" }, { timeout: 5000 });
+  assert.equal(window.location.hash, `#/guia/${game.id}`);
+
+  // O guia ignora toques logo após um commit; avança o relógio em vez de esperar.
+  const realNow = Date.now;
+  let skewMs = 0;
+  Date.now = () => realNow() + skewMs;
+  try {
+    for (let step = 0; step < 200; step += 1) {
+      if (screen.queryByRole("heading", { level: 1, name: "Fim de jogo" })) break;
+      skewMs += 500;
+      const guide = screen.getByRole("region", { name: "Guia da partida" });
+      await waitFor(() => {
+        const current = guide.querySelector(".guide-player__sr-only")?.textContent?.replace(/^Passo \d+ de \d+: /, "");
+        assert.equal(guide.querySelectorAll(".guide-player__slide").length, 1);
+        assert.equal(guide.querySelector("h1")?.textContent, current);
+      });
+      for (const group of within(guide).queryAllByRole("radiogroup")) {
+        if (within(group).queryAllByRole("radio").some((radio) => radio.getAttribute("aria-checked") === "true")) continue;
+        const choices = within(group).queryAllByRole("radio").filter((radio) => !radio.hasAttribute("disabled"));
+        if (choices.length) fireEvent.click(choices[choices.length - 1]);
+      }
+      const nav = guide.querySelector(".guide-player__nav") as HTMLElement;
+      const currentPrimary = () => within(nav).getAllByRole("button").at(-1) as HTMLButtonElement;
+      const position = () => `${guide.querySelector(".guide-player__sr-only")?.textContent} ${currentPrimary().textContent}`;
+      const before = position();
+      const end = within(guide).queryByRole("button", { name: "Encerrar discussão" });
+      if (end) {
+        fireEvent.click(end);
+      } else {
+        await waitFor(() => assert.equal(currentPrimary().disabled, false));
+        fireEvent.click(currentPrimary());
+      }
+      await waitFor(() => assert.ok(screen.queryByRole("dialog") || position() !== before));
+      const dialog = screen.queryByRole("dialog");
+      if (dialog) {
+        fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));
+        await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+        await waitFor(() => assert.notEqual(position(), before));
+      }
+      await waitFor(() => assert.ok(within(guide).getByText("Salvo")));
+    }
+  } finally {
+    Date.now = realNow;
+  }
+
+  assert.ok(screen.getByRole("heading", { level: 1, name: "Fim de jogo" }));
+  assert.equal(screen.queryByRole("heading", { name: /Sua mesa/ }), null);
+  assert.equal((await getMatch(game.id))?.phase, "finished");
+});
+
+it("restarts a finished match after editing participants from its summary", async () => {
+  const game = makeGame("screen-replay-edit-roster");
+  const prepared = createMatch({
+    id: game.id, name: game.name, players: game.players,
+    roleCounts: { werewolf: 1, villager: 4 }, dayDurationMinutes: 5,
+  });
+  await saveGameAndMatch(game, { ...prepared, phase: "finished", winner: "villagers" });
+  setHash(`#/guia/${game.id}`);
+  render(<AppShell development={false} />);
+
+  assert.ok(await screen.findByRole("heading", { level: 1, name: "Fim de jogo" }));
+  fireEvent.click(screen.getByRole("button", { name: "Jogar novamente e editar participantes" }));
+  assert.ok(await screen.findByRole("heading", { name: "Editar cadastro" }));
+  fireEvent.change(screen.getByLabelText("Nome do participante editado 1"), {
+    target: { value: "Ana" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar participante" }));
+  fireEvent.change(screen.getByLabelText("Nome do participante editado 6"), {
+    target: { value: "Eva" },
+  });
+
+  const originalConfirm = window.confirm;
+  window.confirm = () => true;
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "Salvar e sortear novamente" }));
+  } finally {
+    window.confirm = originalConfirm;
+  }
+
+  assert.ok(await screen.findByRole("heading", { name: "Distribuição secreta" }));
+  const replay = await getMatch(game.id);
+  assert.equal(replay?.phase, "prepared");
+  assert.equal(replay?.players.length, 6);
+  assert.equal(replay?.players.find(({ name }) => name === "Ana")?.id, game.players[0].id);
+  assert.equal(replay?.players.some(({ name }) => name === "Eva"), true);
+  assert.deepEqual(replay?.history, []);
+});
+
+const originalTransaction = IDBDatabase.prototype.transaction;
+
+function stubTransaction(value: IDBDatabase["transaction"]) {
+  Object.defineProperty(IDBDatabase.prototype, "transaction", { configurable: true, value });
+}
+
+afterEach(() => stubTransaction(originalTransaction));
+
+function nightMatch(game: ReturnType<typeof makeGame>) {
+  return startMatch(createMatch({
+    id: game.id, name: game.name, players: game.players,
+    roleCounts: { werewolf: 1, villager: 4 }, dayDurationMinutes: 5,
+  }, () => 0.5));
+}
+
+async function putRawMatch(id: string, record: unknown) {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open("werewolf-god", 2);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const database = request.result;
+      const transaction = database.transaction("matches", "readwrite");
+      transaction.objectStore("matches").put({ id, ...(record as object) });
+      transaction.oncomplete = () => { database.close(); resolve(); };
+      transaction.onerror = () => { database.close(); reject(transaction.error); };
+    };
+  });
+}
+
+it("offers recovery in the guide when the saved state has no matching step", async () => {
+  const game = makeGame("screen-unexpected-state");
+  const match = nightMatch(game);
+  await saveGameAndMatch(game, { ...match, night: { ...match.night!, nextCallIndex: 99 } });
+  setHash(`#/guia/${game.id}`);
+  render(<AppShell development={false} />);
+
+  assert.ok(await screen.findByRole("heading", { level: 1, name: "Não foi possível continuar esta partida" }, { timeout: 5000 }));
+  assert.ok(screen.getByRole("button", { name: "Exportar backup" }));
+  assert.ok(screen.getAllByRole("link", { name: "Voltar à Biblioteca" }).length > 0);
+});
+
+it("blocks a corrupted saved match with retry, backup and library options", async () => {
+  const game = makeGame("screen-corrupt-match");
+  await saveGameAndMatch(game, nightMatch(game));
+  await putRawMatch(game.id, { version: 1, match: { id: game.id, phase: "night" } });
+  setHash(`#/guia/${game.id}`);
+  render(<AppShell development={false} />);
+
+  const alert = await screen.findByRole("alert");
+  assert.match(alert.textContent ?? "", /progresso salvo é inválido/);
+  assert.equal(screen.queryByRole("region", { name: "Guia da partida" }), null);
+  assert.ok(screen.getByRole("button", { name: "Tentar novamente" }));
+  assert.equal(screen.getByRole("link", { name: "Abrir backup e importação" }).getAttribute("href"), "#/backup");
+  assert.equal(screen.getAllByRole("link", { name: "Voltar à Biblioteca" })[0].getAttribute("href"), "#/biblioteca");
+
+  await putRawMatch(game.id, { version: 1, match: nightMatch(game) });
+  fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+  assert.ok(await screen.findByRole("region", { name: "Guia da partida" }, { timeout: 5000 }));
+});
+
+it("recovers from a storage failure when opening the guide", async () => {
+  const game = makeGame("screen-idb-failure");
+  await saveGameAndMatch(game, nightMatch(game));
+  stubTransaction(() => {
+    throw new Error("Falha simulada do IndexedDB");
+  });
+  setHash(`#/guia/${game.id}`);
+  render(<AppShell development={false} />);
+
+  const alert = await screen.findByRole("alert");
+  assert.match(alert.textContent ?? "", /Falha simulada do IndexedDB/);
+
+  stubTransaction(originalTransaction);
+  fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+  assert.ok(await screen.findByRole("region", { name: "Guia da partida" }, { timeout: 5000 }));
+});
+
+it("resumes every saved phase of a match at the live slide of the engine", async () => {
+  const game = makeGame("screen-resume-matrix");
+  const states = new Map<string, ReturnType<typeof startMatch>>();
+  await playMatch({ ...createFuzzMatch(3, 8), id: game.id, name: game.name }, "ui-resume", {
+    slidesOnly: true,
+    onState: (state) => {
+      const key = state.phase === "discussion" ? `discussion:${state.discussion!.status}` : state.phase;
+      if (!states.has(key)) states.set(key, state);
+    },
+  });
+  for (const covered of ["prepared", "night", "dawn", "discussion:running", "voting", "ready-for-night", "finished"]) {
+    assert.ok(states.has(covered), `sem estado em ${covered}`);
+  }
+
+  for (const [key, state] of states) {
+    await saveGameAndMatch(game, state);
+    setHash(`#/guia/${game.id}`);
+    render(<AppShell development={false} />);
+    const live = getLiveSlide(state);
+    assert.ok(live, key);
+    const guide = await screen.findByRole("region", { name: "Guia da partida" }, { timeout: 5000 });
+    assert.equal(guide.querySelector("h1")?.textContent, live.title, key);
+    assert.equal(screen.queryByRole("heading", { name: "Não foi possível continuar esta partida" }), null, key);
+    cleanup();
+    setHash("#/");
+  }
 });

@@ -57,7 +57,8 @@ preserve alterações locais que não façam parte da tarefa.
 Os pontos de partida atuais incluem `src/domain/ruleset-v1.ts`,
 `src/domain/match-setup.ts`, `src/domain/match.ts`,
 `src/domain/match-engine.ts`, `src/content/roles.ts` (textos e facções das
-cartas), `src/app/App.tsx` e
+cartas), `src/guide/character-guides.ts` (`CHARACTER_GUIDES`, scripts e integração
+com a apresentação do guia) e
 `src/infrastructure/game-repository.ts`. Pesquise os demais usos em vez de
 presumir que essa lista é exaustiva.
 

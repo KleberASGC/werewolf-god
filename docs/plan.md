@@ -497,11 +497,11 @@ Legenda de modelo: **ADV** = modelo avançado (arquitetura, orquestração, conc
 | ID | Título | Tam | Modelo | Deps |
 |---|---|---|---|---|
 | P4-01 | Guia como tela da partida (atrás de rota) | M | ADV | P2-05…P2-10, P3-03 |
-| P4-02 | Portar os 22 testes de UI | L | ECO | P4-01 |
+| P4-02 | Portar os 23 testes de UI | L | ECO | P4-01 |
 | P4-03 | Estados inesperados + matriz de retomada na UI | S | ADV | P2-11, P4-01 |
 | P4-04 | Virada de padrão e remoção do legado | M | ECO + revisão ADV | P4-02, P4-03, P3-01…P3-06 |
 
-**P4-01** *Aceite:* partida completa (setup → fim) concluída apenas pela UI nova, em teste React; legado ainda disponível. **P4-02** *mapa:* cada `it(...)` atual de `App.test.tsx` ganha equivalente (Quenga opcional, Mentalista, Cupido, Amaldiçoado oculto/despertar, Denunciador (2), reiniciar, editar/replay (4), backup, pular votação, retomar votação decidida, partida completa, Lycan, Conjurador, resumos de papéis, release label) — mudando só seletores/rotas, **não as regras verificadas**. **P4-03** slide `recover`, cenários corrompidos, falha de IDB. **P4-04** padrão = guia; remover `MasterConsole`, CSS legado e `NightActionForm`; atualizar `README.md`, `docs/product-plan.md`, **skill `add-character`** (ponto de integração passa a ser `CHARACTER_GUIDES`) e `docs/characters.md` (nota sobre `ROLE_SUMMARIES` em `src/content`). *Aceite:* 108 testes originais (domínio/infra inalterados) + novos verdes; build ok.
+**P4-01** *Aceite:* partida completa (setup → fim) concluída apenas pela UI nova, em teste React; legado ainda disponível. **P4-02** *mapa:* cada um dos 23 `it(...)` de `App.test.tsx` ganha equivalente (Quenga opcional, Mentalista, Cupido, Amaldiçoado oculto/despertar, Denunciador (2), reiniciar, editar/replay (4), backup, pular votação, retomar votação decidida, partida completa, Lycan, Conjurador, resumos de papéis, release label) — mudando só seletores/rotas, **não as regras verificadas**. **P4-03** slide `recover`, cenários corrompidos, falha de IDB. **P4-04** padrão = guia; remover `MasterConsole`, CSS legado e `NightActionForm`; atualizar `README.md`, `docs/product-plan.md`, **skill `add-character`** (ponto de integração passa a ser `CHARACTER_GUIDES`) e `docs/characters.md` (nota sobre `ROLE_SUMMARIES` em `src/content`). *Aceite:* 108 testes originais (domínio/infra inalterados) + novos verdes; build ok.
 
 ### Fase 5 — Polimento e validação
 

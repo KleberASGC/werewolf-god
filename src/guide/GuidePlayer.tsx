@@ -9,7 +9,7 @@ import { PhaseStepper, ProgressRail } from "../ui/progress-components";
 import { Button, Chip, type ChipTone } from "../ui/primitives";
 import { SlideTransition, type SlideDirection } from "../ui/slide-transition";
 import type { ThemeName } from "../ui/theme-color";
-import { buildDeck } from "./deck";
+import { buildGuideDeck } from "./deck";
 import { renderGuideSlide } from "./renderers/guide-renderers";
 import { GuideMenu } from "./GuideMenu";
 import {
@@ -160,13 +160,14 @@ export function GuidePlayer({
   const [restartPending, setRestartPending] = useState(false);
   const lastCommitAtRef = useRef(0);
 
-  const deck = useMemo(() => buildDeck(match), [match]);
+  const deck = useMemo(() => buildGuideDeck(match), [match]);
   const liveStart = deck.findIndex((slide) => slide.status === "live");
   const requestedIndex = viewId === undefined
     ? -1
     : deck.findIndex((slide) => slide.id === viewId && slide.status !== "future");
   const viewIndex = requestedIndex >= 0 ? requestedIndex : liveStart;
-  const slide = viewIndex >= 0 ? deck[viewIndex] : undefined;
+  // `buildGuideDeck` sempre inclui um slide vivo, então `viewIndex` é válido.
+  const slide = deck[viewIndex];
 
   const theme = slide ? THEME_BY_PHASE[slide.phase] : "dusk";
   const payload = (slide && payloads[slide.id]) || NO_PAYLOAD;
@@ -236,18 +237,6 @@ export function GuidePlayer({
     if (canGoBack) goBack();
     else setSheet("exit");
   });
-
-  if (!slide) {
-    return (
-      <section className="guide-player" data-theme="dusk">
-        <div className="guide-player__stage">
-          <h1 className="guide-player__title">Não foi possível exibir esta partida</h1>
-          <p role="alert">O estado salvo não corresponde a nenhuma etapa do guia.</p>
-          <Button onClick={onExit} variant="secondary">Sair da partida</Button>
-        </div>
-      </section>
-    );
-  }
 
   const type = describeSlideType(slide);
   const macroIndex = MACRO_INDEX[slide.phase];

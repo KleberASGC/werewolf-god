@@ -7,8 +7,7 @@ export type AppRoute =
   | { kind: "guide"; id: string }
   | { kind: "characters" }
   | { kind: "backup" }
-  | { kind: "design" }
-  | { kind: "legacy"; gameId?: string };
+  | { kind: "design" };
 
 const HOME_ROUTE: AppRoute = { kind: "home" };
 
@@ -31,8 +30,6 @@ export function parseHashRoute(hash: string, development = false): AppRoute {
           return { kind: "characters" };
         case "backup":
           return { kind: "backup" };
-        case "legacy":
-          return { kind: "legacy" };
         case "design":
           return development ? { kind: "design" } : HOME_ROUTE;
         default:
@@ -44,7 +41,6 @@ export function parseHashRoute(hash: string, development = false): AppRoute {
       if (decoded[0] === "partida") return { kind: "match", id: decoded[1] };
       if (decoded[0] === "distribuicao") return { kind: "distribution", id: decoded[1] };
       if (decoded[0] === "guia") return { kind: "guide", id: decoded[1] };
-      if (decoded[0] === "legacy") return { kind: "legacy", gameId: decoded[1] };
     }
   } catch {
     return HOME_ROUTE;

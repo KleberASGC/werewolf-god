@@ -1,6 +1,6 @@
 # Planejamento de produto e arquitetura
 
-**Status:** fundação, regras v1 e motor puro implementados; preparação, condução e retomada local estão integradas à interface privada do mestre.
+**Status:** fundação, regras v1 e motor puro implementados; preparação, distribuição, condução, retomada local e histórico estão integrados à interface única do guia privado do mestre. O monólito legado foi removido.
 **Objetivo:** apoiar o mestre de uma partida presencial, sem substituir sua autoridade nem inventar regras.
 
 ## 1. Visão do produto
