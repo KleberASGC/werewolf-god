@@ -116,18 +116,21 @@ describe("match persistence", () => {
     assert.deepEqual(await listMatchSummaries(), [
       {
         gameId: incompatible.id,
+        hasProgress: true,
         phase: "incompatible",
         round: 0,
         updatedAt: incompatible.updatedAt,
       },
       {
         gameId: compatible.id,
+        hasProgress: true,
         phase: "night",
         round: 1,
         updatedAt: compatible.updatedAt,
       },
       {
         gameId: withoutProgress.id,
+        hasProgress: false,
         phase: "prepared",
         round: 0,
         updatedAt: withoutProgress.updatedAt,

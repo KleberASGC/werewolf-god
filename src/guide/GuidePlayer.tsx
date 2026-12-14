@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMatchSession } from "../app/use-match-session";
+import { getRoleCounts } from "../app/app-helpers";
 import type { MatchState } from "../domain/match";
 import { createMatch } from "../domain/match-setup";
-import { ROLE_LABELS, type RoleId } from "../domain/ruleset-v1";
+import { ROLE_LABELS } from "../domain/ruleset-v1";
 import { AckStrip, ConfirmSheet, ScriptCard } from "../ui/feedback-components";
 import { PhaseStepper, ProgressRail } from "../ui/progress-components";
 import { Button, Chip, type ChipTone } from "../ui/primitives";
@@ -10,6 +11,7 @@ import { SlideTransition, type SlideDirection } from "../ui/slide-transition";
 import type { ThemeName } from "../ui/theme-color";
 import { buildDeck } from "./deck";
 import { renderGuideSlide } from "./renderers/guide-renderers";
+import { GuideMenu } from "./GuideMenu";
 import {
   useBackNavigationGuard,
   useGuideKeyboard,
@@ -155,6 +157,7 @@ export function GuidePlayer({
   const [payloads, setPayloads] = useState<Record<string, SlidePayload>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
+  const [restartPending, setRestartPending] = useState(false);
   const lastCommitAtRef = useRef(0);
 
   const deck = useMemo(() => buildDeck(match), [match]);
@@ -186,6 +189,12 @@ export function GuidePlayer({
 
   useThemeColor(theme);
   useWakeLock(keepAwake);
+
+  useEffect(() => {
+    if (restartPending && storageStatus === "saved") {
+      window.location.hash = `#/distribuicao/${encodeURIComponent(match.id)}`;
+    }
+  }, [match.id, restartPending, storageStatus]);
 
   function goTo(index: number, nextDirection: SlideDirection) {
     setNotice(null);
@@ -254,19 +263,11 @@ export function GuidePlayer({
     setPayload: (next) => setPayloads((current) => ({ ...current, [slide.id]: next })),
     onReplay: () => {
       const replay = transition(() => {
-        const roleCounts = initialMatch.players.reduce<Partial<Record<RoleId, number>>>(
-          (counts, player) => {
-            const role = player.convertedFromCursed ? "cursed" : player.role;
-            counts[role] = (counts[role] ?? 0) + 1;
-            return counts;
-          },
-          {},
-        );
         return createMatch({
           id: initialMatch.id,
           name: initialMatch.name,
           players: initialMatch.players.map(({ id, name }) => ({ id, name })),
-          roleCounts,
+          roleCounts: getRoleCounts(initialMatch.players),
           dayDurationMinutes: initialMatch.dayDurationMinutes,
         });
       });
@@ -276,6 +277,20 @@ export function GuidePlayer({
       }
     },
   };
+  function restartMatch() {
+    const restarted = transition((current) => createMatch({
+      id: current.id,
+      name: current.name,
+      players: current.players.map(({ id, name }) => ({ id, name })),
+      roleCounts: getRoleCounts(current.players),
+      dayDurationMinutes: current.dayDurationMinutes,
+    }));
+    if (restarted) {
+      setRestartPending(true);
+      setViewId(undefined);
+      setPayloads({});
+    }
+  }
   const body = renderSlide
     ? renderSlide(renderContext)
     : renderGuideSlide(renderContext) ?? <DefaultSlideBody slide={slide} />;
@@ -303,6 +318,13 @@ export function GuidePlayer({
           <PhaseStepper currentIndex={macroIndex} steps={MACRO_STEPS} />
         )}
         <div className="guide-player__status">
+          <GuideMenu
+            match={match}
+            onExit={() => setSheet("exit")}
+            onRestart={restartMatch}
+            restartDisabled={storageStatus !== "saved"}
+            theme={theme}
+          />
           <span className="guide-player__save" data-status={storageStatus} role="status">
             {storageStatus === "saved" ? "Salvo" : storageStatus === "saving" ? "Salvando…" : "Erro ao salvar"}
           </span>

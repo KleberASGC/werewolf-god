@@ -24,11 +24,8 @@ Status: ✅ concluído · 🟡 parcial · ⬜ pendente · ⏸ bloqueado por depe
 
 ## Próximos passos liberados
 
-Estes itens já têm suas dependências concluídas:
-
-1. **P3-01, P3-02, P3-03, P3-04 e P3-06 (ECO):** Home/Biblioteca, Wizard,
-   distribuição secreta, catálogo e Menu/Histórico/Mesa; suas dependências
-   estão concluídas, e P3-03 e P3-06 foram liberadas por P2-04.
+1. **P4-01 (ADV):** integrar o Guia como tela principal da partida atrás da
+   rota, usando os renderers e as telas preparadas nas fases anteriores.
 
 ## Fase 0 — Fundações
 
@@ -76,12 +73,12 @@ Estes itens já têm suas dependências concluídas:
 
 | ID | Tarefa | Tam. | Modelo | Depende de | Status |
 |---|---|:---:|---|---|---|
-| P3-01 | Home e Biblioteca | M | ECO | P0-06, P1-02, P1-08 | ⬜ Pendente |
-| P3-02 | Wizard de nova partida | L | ECO | P0-04, P1-03, P1-08 | ⬜ Pendente |
-| P3-03 | Distribuição secreta | M | ECO | P1-03, P2-04 | ⬜ Pendente |
-| P3-04 | Catálogo de personagens | S | ECO | P0-07, P1-02 | ⬜ Pendente |
-| P3-05 | UX de backup/importação | S | ECO | P3-01 | ⬜ Pendente |
-| P3-06 | Menu, Histórico e Mesa | M | ECO | P2-04, P1-04 | ⬜ Pendente |
+| P3-01 | Home e Biblioteca | M | ECO | P0-06, P1-02, P1-08 | ✅ Concluído |
+| P3-02 | Wizard de nova partida | L | ECO | P0-04, P1-03, P1-08 | ✅ Concluído |
+| P3-03 | Distribuição secreta | M | ECO | P1-03, P2-04 | ✅ Concluído |
+| P3-04 | Catálogo de personagens | S | ECO | P0-07, P1-02 | ✅ Concluído |
+| P3-05 | UX de backup/importação | S | ECO | P3-01 | ✅ Concluído |
+| P3-06 | Menu, Histórico e Mesa | M | ECO | P2-04, P1-04 | ✅ Concluído |
 
 ## Fase 4 — Integração e virada
 
@@ -327,6 +324,34 @@ Estes itens já têm suas dependências concluídas:
   partida. Desvio: `isMatch` passou a ser exportado de `game-repository.ts`
   (extração aditiva). A suíte do fuzz leva ~12 s (< 60 s). Nenhuma regra nova
   foi encontrada no guia; `npm test` (326 testes) e `npm run build` passaram.
+- **P3-01:** Home e Biblioteca mostram partidas salvas, retomada, estados vazios
+  e erros; a exclusão exige confirmação e remove cadastro e progresso.
+- **P3-02:** `src/screens/NewMatchScreen.tsx` implementa o wizard de quatro
+  etapas, com lista de participantes colável (linhas vazias ignoradas), limite
+  de 75, steppers de cartas agrupados por time, contador total e erros ao vivo
+  derivados de `validateMatchSetup`. A etapa final cria o cadastro e a partida
+  preparada e os salva juntos com `saveGameAndMatch`; após salvar, abre a
+  distribuição secreta. Testes
+  cobrem lista colada de 12 jogadores, criação com 5 e com 75, e incompatibilidade
+  do total de cartas. `npm test` passou com 334 testes e `npm run build` passou.
+- **P3-03:** `src/screens/SecretDistributionScreen.tsx` implementa a rota
+  `/distribuicao/:id` com modo guiado de um jogador por vez, revelação individual
+  do papel sem mostrar os demais, visão geral privada do mestre e portão T3 para
+  começar a noite. Sortear novamente usa `createMatch`, editar reutiliza
+  `GameEditor` preservando o sorteio ao editar nomes ou refazendo-o quando a composição
+  muda, e o wizard/Biblioteca direcionam partidas preparadas para a nova tela.
+  `npm test` e `npm run build` passaram.
+- **P3-04:** `src/screens/CharactersScreen.tsx` cria o catálogo fora da partida
+  com busca, filtro por time, ilustrações e detalhes derivados de `ROLE_*`,
+  sem duplicar textos de personagens.
+- **P3-05:** `src/screens/BackupScreen.tsx` concentra exportação e importação
+  JSON, reutilizando `createBackup`, `parseBackup` e `importBackup`; a
+  confirmação informa a substituição de partidas com o mesmo identificador e
+  preserva as mensagens da interface legada e da infraestrutura.
+- **P3-06:** `src/guide/GuideMenu.tsx` adiciona o menu da partida com Histórico
+  privado detalhado, Mesa com papéis recolhidos por padrão e reinício protegido
+  por T3, que retorna à distribuição após salvar. A saída usa a mesma
+  confirmação de segurança do Guia.
 
 ## Atualização do roadmap
 

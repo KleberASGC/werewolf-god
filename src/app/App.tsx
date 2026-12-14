@@ -1138,7 +1138,7 @@ function MasterConsole({
   );
 }
 
-function App() {
+function App({ initialGameId }: { initialGameId?: string } = {}) {
   const [games, setGames] = useState<Game[]>([]);
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [editingGameId, setEditingGameId] = useState<string | null>(null);
@@ -1161,10 +1161,25 @@ function App() {
 
   useEffect(() => {
     let active = true;
+    if (initialGameId) {
+      setSelectedGame(null);
+      setSelectedMatch(null);
+      setError("");
+    }
 
     listGames()
       .then((savedGames) => {
-        if (active) setGames(savedGames);
+        if (!active) return;
+        setGames(savedGames);
+        setError("");
+        if (initialGameId) {
+          const initialGame = savedGames.find((game) => game.id === initialGameId);
+          if (initialGame) {
+            setSelectedGame(initialGame);
+          } else {
+            setError("O cadastro solicitado não foi encontrado neste dispositivo.");
+          }
+        }
       })
       .catch((loadError: unknown) => {
         if (active) setError(errorMessage(loadError));
@@ -1176,7 +1191,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialGameId]);
 
   useEffect(() => {
     let active = true;

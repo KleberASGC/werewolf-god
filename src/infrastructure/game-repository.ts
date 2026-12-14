@@ -26,6 +26,7 @@ export interface GameBackup {
 
 export interface MatchSummary {
   gameId: string;
+  hasProgress: boolean;
   phase: MatchPhase | "incompatible";
   round: number;
   updatedAt?: string;
@@ -512,6 +513,7 @@ export async function listMatchSummaries(): Promise<MatchSummary[]> {
           if (saved === undefined) {
             return {
               gameId: game.id,
+              hasProgress: false,
               phase: "prepared",
               round: 0,
               updatedAt: game.updatedAt,
@@ -521,6 +523,7 @@ export async function listMatchSummaries(): Promise<MatchSummary[]> {
               !isMatch(saved.match) || saved.match.id !== game.id) {
             return {
               gameId: game.id,
+              hasProgress: true,
               phase: "incompatible",
               round: 0,
               updatedAt: game.updatedAt,
@@ -528,6 +531,7 @@ export async function listMatchSummaries(): Promise<MatchSummary[]> {
           }
           return {
             gameId: game.id,
+            hasProgress: true,
             phase: saved.match.phase,
             round: saved.match.round,
             updatedAt: game.updatedAt,
