@@ -12,6 +12,8 @@ import { deleteGame, getMatch, saveGame, saveMatch } from "../infrastructure/gam
 const dom = new JSDOM("<!doctype html><html><head><meta name=\"theme-color\" content=\"#17151C\"></head><body></body></html>", {
   url: "http://localhost/#/guia/teste",
 });
+dom.window.document.documentElement.lang = "pt-BR";
+dom.window.document.title = "Werewolf Moderator";
 dom.window.setInterval = () => 1;
 dom.window.clearInterval = () => undefined;
 Object.defineProperties(globalThis, {
@@ -35,6 +37,7 @@ Object.assign(globalThis, {
 const { act, cleanup, fireEvent, render, screen, waitFor, within } = await import("@testing-library/react");
 const { GuidePlayer } = await import("./GuidePlayer");
 const { CHARACTER_GUIDES } = await import("./character-guides");
+const axe = (await import("axe-core")).default;
 const originalTransaction = IDBDatabase.prototype.transaction;
 
 afterEach(() => {
@@ -115,6 +118,38 @@ async function settle() {
 }
 
 describe("GuidePlayer", () => {
+  it("passes automated accessibility audits on setup and confirmation slides", async () => {
+    renderDefaultPlayer(nightStart());
+
+    const setupAudit = await axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+      rules: { "color-contrast": { enabled: false } },
+    });
+    assert.deepEqual(
+      setupAudit.violations.map((violation) => ({
+        id: violation.id,
+        targets: violation.nodes.map((node) => node.target),
+      })),
+      [],
+    );
+
+    cleanup();
+    renderDefaultPlayer(createFixture(ROLES));
+    fireEvent.click(button("Concluir"));
+
+    const confirmAudit = await axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+      rules: { "color-contrast": { enabled: false } },
+    });
+    assert.deepEqual(
+      confirmAudit.violations.map((violation) => ({
+        id: violation.id,
+        targets: violation.nodes.map((node) => node.target),
+      })),
+      [],
+    );
+  });
+
   it("keeps roles hidden in the menu, shows detailed history and confirms exit", async () => {
     renderDefaultPlayer(atDawn());
     assert.equal(screen.queryByRole("button", { name: "Reiniciar partida" }), null);

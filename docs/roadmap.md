@@ -92,7 +92,7 @@ Status: ✅ concluído · 🟡 parcial · ⬜ pendente · ⏸ bloqueado por depe
 
 | ID | Tarefa | Tam. | Modelo | Depende de | Status |
 |---|---|:---:|---|---|---|
-| P5-01 | Auditoria de acessibilidade | M | ECO | P4-01 | ⬜ Pendente |
+| P5-01 | Auditoria de acessibilidade | M | ECO | P4-01 | ✅ Concluído |
 | P5-02 | Validação em celular real | S | ECO + humano | P4-04 | ⬜ Pendente |
 | P5-03 | Performance (75 jogadores) e PWA | S | ECO | P4-04 | ⬜ Pendente |
 | P5-04 | (Opcional) Modo compacto | M | ECO | P4-04 | ⬜ Pendente |
