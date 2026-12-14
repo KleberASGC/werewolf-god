@@ -2,6 +2,7 @@
   display: grid;
   gap: 12px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .ui-choice-grid__label {

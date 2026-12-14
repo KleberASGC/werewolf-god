@@ -2,6 +2,7 @@
   width: min(100% - 48px, 960px);
   min-height: calc(100vh - 64px);
   margin: 0 auto;
+  overflow-wrap: anywhere;
   padding: clamp(36px, 7vw, 88px) 0;
   color: var(--text);
 }
@@ -587,6 +588,7 @@
   display: grid;
   width: min(520px, calc(100vw - 32px));
   max-height: min(80vh, 640px);
+  max-height: min(80dvh, 640px);
   gap: 20px;
   overflow: auto;
   padding: 24px;
@@ -840,6 +842,7 @@
     bottom: 0;
     width: 100%;
     max-height: min(80vh, 640px);
+    max-height: min(80dvh, 640px);
     padding: 24px 24px calc(24px + env(safe-area-inset-bottom, 0px));
     transform: translateX(-50%);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;

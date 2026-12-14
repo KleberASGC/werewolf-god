@@ -3,6 +3,7 @@
   min-height: 100dvh;
   flex-direction: column;
   gap: var(--space-4);
+  overflow-wrap: anywhere;
   padding: var(--space-4) var(--space-4) 0;
   color: var(--text);
   background: var(--bg);
