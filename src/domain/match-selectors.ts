@@ -5,6 +5,7 @@ import type {
   MentalistComparisonResult,
   NightActionRecord,
   NightHistoryEntry,
+  VoteHistoryEntry,
   VoteRecord,
 } from "./match";
 
@@ -73,6 +74,21 @@ export function getLatestNight(match: MatchState): NightHistoryEntry | undefined
     if (entry.type === "night-resolved") return entry;
   }
   return undefined;
+}
+
+export function getLatestVote(match: MatchState): VoteHistoryEntry | undefined {
+  for (let index = match.history.length - 1; index >= 0; index -= 1) {
+    const entry = match.history[index];
+    if (entry.type === "vote-resolved") return entry;
+  }
+  return undefined;
+}
+
+/** Jogadores em quem `voterId` pode votar (vivos, exceto ele mesmo); anular é sempre permitido. */
+export function getVoteCandidateIds(match: MatchState, voterId: string): string[] {
+  return match.players
+    .filter((player) => player.status === "alive" && player.id !== voterId)
+    .map((player) => player.id);
 }
 
 export function getSilencedPlayerId(match: MatchState): string | undefined {

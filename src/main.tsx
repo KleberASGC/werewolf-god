@@ -12,6 +12,8 @@ import "./ui/choice-grid.css";
 import "./ui/feedback-components.css";
 import "./ui/progress-components.css";
 import "./ui/design-gallery.css";
+import "./guide/guide-player.css";
+import "./guide/renderers/guide-renderers.css";
 
 const rootElement = document.getElementById("root");
 

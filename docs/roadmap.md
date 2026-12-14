@@ -4,7 +4,7 @@ Status do redesign UX/UI baseado no plano de referência. Este arquivo é o
 acompanhamento versionado do trabalho; os critérios detalhados de cada tarefa
 estão descritos no plano original.
 
-**Status atualizado em:** 2026-12-04
+**Status atualizado em:** 2026-12-14
 
 **Base:** alterações presentes na árvore de trabalho; itens concluídos ainda não
 implicam que tenham sido mesclados.
@@ -26,10 +26,9 @@ Status: ✅ concluído · 🟡 parcial · ⬜ pendente · ⏸ bloqueado por depe
 
 Estes itens já têm suas dependências concluídas:
 
-1. **P2-01 (ADV):** modelo `Slide`, deck da noite e commits; liberada por
-   P0-02 e P0-03 e é o caminho crítico para o núcleo do guia.
-2. **P3-01, P3-02 e P3-04 (ECO):** Home/Biblioteca, Wizard e catálogo; podem
-   avançar em paralelo com P2-01, pois suas dependências estão concluídas.
+1. **P3-01, P3-02, P3-03, P3-04 e P3-06 (ECO):** Home/Biblioteca, Wizard,
+   distribuição secreta, catálogo e Menu/Histórico/Mesa; suas dependências
+   estão concluídas, e P3-03 e P3-06 foram liberadas por P2-04.
 
 ## Fase 0 — Fundações
 
@@ -61,17 +60,17 @@ Estes itens já têm suas dependências concluídas:
 
 | ID | Tarefa | Tam. | Modelo | Depende de | Status |
 |---|---|:---:|---|---|---|
-| P2-01 | Modelo `Slide`, deck da noite e commits | L | ADV | P0-02, P0-03 | ⬜ Pendente |
-| P2-02 | Deck de preparação, dia, votação e fim | M | ADV | P2-01 | ⬜ Pendente |
-| P2-03 | `CHARACTER_GUIDES` e textos pt-BR dos 13 papéis | M | ECO | P2-01 | ⬜ Pendente |
-| P2-04 | `GuidePlayer` (container) | L | ADV | P2-01, P0-08, P1-07, P1-08 | ⬜ Pendente |
-| P2-05 | Renderers de narração, despertar, resumo e portão | M | ECO | P2-04, P1-04, P1-05 | ⬜ Pendente |
-| P2-06 | Renderers de escolha | M | ECO | P2-04, P1-03, P1-04 | ⬜ Pendente |
-| P2-07 | Renderers de revelação e despertar do Amaldiçoado | S | ECO | P2-04 | ⬜ Pendente |
-| P2-08 | Slide de discussão | M | ECO | P2-04, P1-06 | ⬜ Pendente |
-| P2-09 | Slides de votação e resultado | M | ECO | P2-04, P1-03 | ⬜ Pendente |
-| P2-10 | Amanhecer, fim de jogo e resumo | M | ECO | P2-04, P0-02 | ⬜ Pendente |
-| P2-11 | Paridade headless, fuzz e matriz de retomada | L | ADV | P2-01, P2-02 | ⬜ Pendente |
+| P2-01 | Modelo `Slide`, deck da noite e commits | L | ADV | P0-02, P0-03 | ✅ Concluído |
+| P2-02 | Deck de preparação, dia, votação e fim | M | ADV | P2-01 | ✅ Concluído |
+| P2-03 | `CHARACTER_GUIDES` e textos pt-BR dos 13 papéis | M | ECO | P2-01 | ✅ Concluído |
+| P2-04 | `GuidePlayer` (container) | L | ADV | P2-01, P0-08, P1-07, P1-08 | ✅ Concluído |
+| P2-05 | Renderers de narração, despertar, resumo e portão | M | ECO | P2-04, P1-04, P1-05 | ✅ Concluído |
+| P2-06 | Renderers de escolha | M | ECO | P2-04, P1-03, P1-04 | ✅ Concluído |
+| P2-07 | Renderers de revelação e despertar do Amaldiçoado | S | ECO | P2-04 | ✅ Concluído |
+| P2-08 | Slide de discussão | M | ECO | P2-04, P1-06 | ✅ Concluído |
+| P2-09 | Slides de votação e resultado | M | ECO | P2-04, P1-03 | ✅ Concluído |
+| P2-10 | Amanhecer, fim de jogo e resumo | M | ECO | P2-04, P0-02 | ✅ Concluído |
+| P2-11 | Paridade headless, fuzz e matriz de retomada | L | ADV | P2-01, P2-02 | ✅ Concluído |
 
 ## Fase 3 — Telas fora da partida
 
@@ -187,6 +186,147 @@ Estes itens já têm suas dependências concluídas:
   placeholders até suas fases. Testes cobrem parsing, IDs, fallback para Home,
   rota dev e montagem do legado.
   `npm test` passou com 198 testes; `npm run build` passou.
+- **P2-01:** `src/guide/` contém `slide.ts` (tipos), `commits.ts` (commits que
+  só chamam `submitNightCall`/`awakenCursed`/`continueAfter*`/`resolveNight`),
+  `night-deck.ts` (`buildNightDeck`) e `deck.ts` (`buildDeck`, `getLiveSlide`).
+  O deck deriva de `night.schedule`, `awakeningRequired`/`awakenedCursedPlayerIds`
+  e `describeNightCall`; ids estáveis `n{rodada}:{papel}:{etapa}`. Cada commit
+  verifica `expected` (rodada, fase, índice, despertar) antes de chamar o motor.
+  Só o slide do commit atual mantém `commit`; slides passados são somente
+  leitura. `getLiveSlide(match, cursor)` limita o cursor local aos slides vivos.
+  Desvios: (1) `buildDeck` retornava `[]` fora das fases de noite (resolvido em P2-02);
+  (2) cópia pt-BR, títulos e scripts foram preenchidos em P2-03; a camada visual
+  desses textos fica para os renderers; (3) papel sem vivos ou com poder
+  esgotado vira um único slide `…:silent` (`interaction: "timer"`); (4) o
+  despertar do Amaldiçoado é `kind: "reveal"` e o micro-slide do Conjurador é
+  `  …:spellcaster:touch`; (5) os papéis com resultado secreto (Vidente,
+  Mentalista) agora são declarados em `CHARACTER_GUIDES`. `deck.test.ts` cobre
+  a noite de exemplo §B.4, os 10
+  papéis, Amaldiçoado, papel sem vivos, poder esgotado, opcional, `expected` e
+  ids estáveis. `npm test` passou com 263 testes; `npm run build` passou.
+- **P2-02:** `src/guide/day-deck.ts` (`buildDayDeck`) cobre `prepared`, `dawn`,
+  `discussion`, `voting`, `ready-for-night` e `finished`; `buildDeck` combina
+  noite e dia. `deck-entries.ts` concentra `assignStatuses` (passado/vivo/futuro),
+  agora compartilhado com o deck da noite. Slides: `setup:start` (portão T3 →
+  `startMatch`); `n{r}:dawn:announce` e, só com notas, `n{r}:dawn:private`
+  (conversão pendente, ataque bloqueado, silenciado; sem notas o anúncio já abre
+  a discussão); `n{r}:discussion:timer`; `n{r}:vote:intro`, `n{r}:vote:{i}` (um
+  por votante) e `n{r}:vote:decided` (decisão antecipada ou apuração após o
+  último voto); `n{r}:result` (→ `startNextNight`); `end:summary`. Em `finished`
+  o deck traz o último acontecimento (anúncio da noite ou resultado da votação)
+  e o resumo, todos vivos e sem commit. Desvios/decisões: (1) o slide da
+  discussão tem um commit primário que depende do relógio (pausar/retomar/iniciar
+  votação) e `actions` secundárias T3 (`end-discussion`, `skip-voting`); (2)
+  `SlidePayload` estende o rascunho da noite com `nowMs`, `choice` e `random`
+  (sem `nowMs`, usa `Date.now()`); (3) `CommitExpectation` ganhou
+  `discussionStatuses` e `index` passa a valer também para o próximo votante;
+  (4) novos selectors `getVoteCandidateIds` e `getLatestVote` em
+  `match-selectors.ts` — os candidatos de voto continuam validados pelo motor,
+  com teste de paridade; (5) os textos provisórios foram substituídos em
+  P2-03. `npm test` passou com 278 testes; `npm run build` passou.
+- **P2-03:** `src/guide/character-guides.ts` define `CHARACTER_GUIDES` exaustivo
+  para os 13 papéis, com textos de despertar, prompts, rótulos de slot, helpers,
+  gesto da Vidente, resultado do Mentalista e lembrete pós-ação do Conjurador.
+  `src/guide/scripts.ts` fornece a cópia das fases; os decks da noite e do dia
+  passam a incluir esses textos nos slides. O lembrete do Conjurador deriva da
+  ação registrada e se repete no resumo noturno; nenhuma regra do motor mudou.
+  `character-guides.test.ts` verifica cobertura dos papéis, entradas, concisão,
+  pontos sensíveis das regras e lembrete; `npm test` e `npm run build` passaram.
+
+- **P2-04:** `src/guide/GuidePlayer.tsx` recebe `initialMatch` e usa
+  `useMatchSession` (single-flight, salvamento, relógio). O slide exibido é
+  derivado do deck (`buildDeck`): ao montar ou após cada commit, mostra o
+  primeiro slide vivo, o que também retoma a noite após refresh; Voltar e a
+  régua só alcançam slides passados (somente leitura, sem tocar no motor).
+  O botão principal avança sem commit nos slides sem `commit` e, no slide
+  atual, chama `commit.run` via `transition`: T0/T1 direto, T2 e T3 por
+  `ConfirmSheet` (T3 na variante de perigo) com `confirm.summary/consequence`;
+  as `actions` secundárias (encerrar discussão, pular votação) usam sheet T3.
+  O botão fica desabilitado com o motivo quando um ensaio do `commit.run`
+  (puro) lança, por exemplo "A função precisa registrar sua ação antes de
+  avançar", ou quando o IndexedDB falha ("Não foi possível salvar…", com
+  "Tentar novamente"). Toque duplo: `savingRef` do hook + "Salvando…" +
+  janela de `commitCooldownMs` (400 ms) após cada commit. Renderers futuros
+  entram pela prop `renderSlide({ slide, match, now, readOnly, busy, payload,
+  setPayload })`; os renderers padrão passam a ser conectados em P2-05. Também há
+  `aria-live` "Passo X de N", foco no `h1` a cada slide, `→`/`Enter`/`←`
+  (inativos sobre controles e sheets), `popstate` (entrada sentinela no
+  histórico: volta um slide ou abre "Sair da partida?"), wake lock com
+  fallback silencioso e tema por fase (noite, dia, crepúsculo) com
+  `theme-color` restaurado ao sair; hooks em `src/guide/guide-hooks.ts`.
+  Desvios: (1) o guia ainda não está ligado ao `AppShell` — a rota
+  `#/guia/:id` segue como placeholder até P4-01; (2) swipe, vibração por
+  preferência e a faixa "Depois: …" ficam para tarefas posteriores (a
+  vibração usa `navigator.vibrate` quando existe); (3) o rótulo do botão
+  principal é derivado do tier ("Próximo", "Confirmar", "Concluir") e os
+  renderers de P2-05…P2-10 podem refiná-lo. `GuidePlayer.test.tsx` cobre
+  revisão sem motor, sheet T2, toque duplo, retomada, `popstate`, falha de IDB,
+  teclado, wake lock e tema. `npm test` passou com 290 testes; `npm run build`
+  passou.
+- **P2-05:** `src/guide/renderers/guide-renderers.tsx` liga os tipos
+  `narration`, `wake`, `recap` e `gate` ao `GuidePlayer` como renderers padrão;
+  o callback `renderSlide` customizado continua tendo precedência. Narração
+  exibe o anúncio público do amanhecer sem papéis/ações e mantém notas privadas
+  em cartão com cadeado; despertar mostra o papel anterior voltando a dormir e
+  os nomes do grupo vivo; resumo descreve as ações por papel e separa lembretes
+  privados; portão apresenta o texto e orienta o avanço. Estilos em
+  `guide-renderers.css`; testes de integração cobrem portão, despertar,
+  amanhecer público/privado e resumo. `npm test` passou com 295 testes;
+  `npm run build` passou.
+- **P2-06:** o renderer padrão também atende `choose`, usando
+  `describeNightCall(match, role, payload)` como fonte de opções e motivos de
+  indisponibilidade. Escolhas simples, duplas (segundo slot após o primeiro),
+  ações opcionais com "Não usar esta ação" e os dois poderes independentes da
+  Bruxa usam `ChoiceGrid`; a Bruxa também pode limpar ambos com "Não usar nenhum
+  poder", sem receber contexto do ataque dos Lobisomens. A revisão de slides
+  passados mostra apenas a ação registrada. `guide-renderers.test.tsx` cobre
+  elegibilidade/restrições, atualização dos slots, opção sem ação, poderes da
+  Bruxa e revisão somente leitura; testes do `GuidePlayer` verificam também
+  commits de alvo simples e dos dois poderes. `npm test` passou com 302 testes
+  e `npm run build` passou. O runner foi limitado a `--test-concurrency=1`: o
+  teste legado de edição de cadastro falhava sob execução paralela, mas passa
+  isolado e serialmente.
+- **P2-07:** `renderGuideSlide` atende `reveal`: Vidente e Mentalista recebem
+  um cartão secreto com os resultados derivados do deck, e o despertar mostra
+  os nomes do Amaldiçoado em privado. Resultados ausentes ou listas vazias
+  exibem erro acessível em vez de um estado vazio ambíguo. Testes cobrem os
+  três formatos e o caso sem resultado; `npm test` e `npm run build` passaram.
+- **P2-08:** `TimerRenderer` apresenta o cronômetro da discussão com o
+  `TimerRing`, cálculo do tempo decorrido, estados em andamento/pausado/
+  encerrado/esgotado e lembrete privado de jogador silenciado. O estado
+  persistido `expired` sempre exibe `0:00`, mesmo se houver tempo restante
+  obsoleto. Os testes cobrem contagem regressiva, expiração, pausa, encerramento
+  manual e o lembrete; validação desta tarefa registrada após a execução dos
+  testes focados e do build.
+- **P2-09:** os renderers padrão cobrem introdução da votação, voto por
+  participante (incluindo anular), contagem parcial recolhida, revisão somente
+  leitura, decisão antecipada e os quatro desfechos possíveis. O resultado
+  apresenta a apuração e, quando `VoteHistoryEntry.votes` existe, votos
+  individuais recolhidos; históricos antigos sem esse campo continuam
+  renderizando normalmente. O anúncio preserva a regra de não revelar o papel e
+  inclui eliminações por vínculo. Testes dos estados e dos votos individuais
+  passaram.
+- **P2-10:** amanhecer mantém o anúncio público separado das notas privadas
+  (conversão pendente, ataques bloqueados e silenciado). O resumo exibe vencedor,
+  papéis somente após solicitação, linha do tempo com ações noturnas, mortes,
+  proteções, ataques bloqueados e votos quando disponíveis, além de compartilhar
+  o texto e oferecer replay quando o callback é fornecido. `guide-renderers.test.tsx`
+  cobre privacidade, histórico detalhado, votos opcionais e replay.
+  `npm test`, `npm run typecheck` e `npm run build` passaram.
+- **P2-11:** `src/guide/headless-player.ts` (apoio de teste) joga partidas
+  completas de duas formas em sincronia, com decisões sem estado derivadas de
+  uma semente: só pelos slides (`getLiveSlide` + `commit.run`) e direto pelo
+  motor. `src/guide/headless.test.ts` compara os dois `MatchState` a cada passo
+  e cobre: (a) paridade; (b) fuzz com 220 composições/jogos determinísticos
+  (5–25 jogadores, escolhas só entre opções `allowed`), exigindo término, estado
+  aceito por `isMatch`, deck com ids únicos, um commit fora do fim e nenhuma
+  noite sem alvo válido, além de cobertura das fases, dos estados da discussão,
+  do despertar do Amaldiçoado, da votação decidida antes do fim e dos dois
+  vencedores; (c) retomada: a cada passo, `saveMatch`/`getMatch` devolve o mesmo
+  estado e o mesmo deck/slide vivo, e retomar em qualquer passo termina na mesma
+  partida. Desvio: `isMatch` passou a ser exportado de `game-repository.ts`
+  (extração aditiva). A suíte do fuzz leva ~12 s (< 60 s). Nenhuma regra nova
+  foi encontrada no guia; `npm test` (326 testes) e `npm run build` passaram.
 
 ## Atualização do roadmap
 

@@ -147,7 +147,7 @@ function isPlayerIdPair(value: unknown, players: unknown[]): boolean {
   return playerIds.has(value[0]) && playerIds.has(value[1]);
 }
 
-function isMatch(value: unknown): value is MatchState {
+export function isMatch(value: unknown): value is MatchState {
   if (!isRecord(value) || value.rulesetId !== RULESET_V1_ID ||
       typeof value.id !== "string" || typeof value.name !== "string" ||
       !Number.isInteger(value.dayDurationMinutes) || !Number.isInteger(value.round) ||
