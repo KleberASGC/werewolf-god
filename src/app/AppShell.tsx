@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import App from "./App";
+import { version as packageVersion, codename as releaseCodename } from "../../package.json";
 import { parseHashRoute, type AppRoute } from "./router";
 import { DesignGallery } from "../ui/DesignGallery";
 import { applyThemeColor, type ThemeName } from "../ui/theme-color";
@@ -16,6 +16,8 @@ const THEMES: readonly { name: ThemeName; label: string }[] = [
   { name: "night", label: "Noite" },
   { name: "day", label: "Dia" },
 ];
+
+const RELEASE_LABEL = `v${packageVersion} · ${releaseCodename}`;
 
 function isThemeName(value: string): value is ThemeName {
   return THEMES.some(({ name }) => name === value);
@@ -40,7 +42,6 @@ function RoutePlaceholder({ route }: { route: AppRoute }) {
       <h1>{title}</h1>
       {itemId && <p>Identificador: <code>{itemId}</code></p>}
       <p>Esta tela será habilitada na próxima etapa do redesign.</p>
-      <a href="#/legacy">Abrir a versão legada</a>
     </main>
   );
 }
@@ -57,12 +58,12 @@ function RouteView({ route, theme }: { route: AppRoute; theme: ThemeName }) {
       return <SecretDistributionScreen gameId={route.id} theme={theme} />;
     case "guide":
       return <GuideRoute gameId={route.id} />;
+    case "match":
+      return <GuideRoute gameId={route.id} />;
     case "characters":
       return <CharactersScreen />;
     case "backup":
       return <BackupScreen />;
-    case "legacy":
-      return <App initialGameId={route.gameId} />;
     case "design":
       return <DesignGallery />;
     default:
@@ -81,7 +82,6 @@ export function AppShell({
     parseHashRoute(window.location.hash, development),
   );
   const [theme, setTheme] = useState<ThemeName>("dusk");
-  const isLegacyRoute = route.kind === "legacy";
   const showAppHeader = route.kind !== "guide";
 
   useEffect(() => {
@@ -111,7 +111,6 @@ export function AppShell({
             <a href="#/personagens">Personagens</a>
             <a href="#/backup">Backup</a>
             {development && <a href="#/design">Design</a>}
-            <a href="#/legacy">Legado</a>
           </nav>
           <label className="app-shell-header__theme">
             <span>Tema</span>
@@ -128,15 +127,12 @@ export function AppShell({
               ))}
             </select>
           </label>
+          <span className="app-shell-header__release">{RELEASE_LABEL}</span>
         </header>
       )}
-      {isLegacyRoute ? (
+      <div className="app-shell-content" data-theme={theme}>
         <RouteView route={route} theme={theme} />
-      ) : (
-        <div className="app-shell-content" data-theme={theme}>
-          <RouteView route={route} theme={theme} />
-        </div>
-      )}
+      </div>
     </div>
   );
 }

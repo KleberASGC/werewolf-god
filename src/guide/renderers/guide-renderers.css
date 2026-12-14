@@ -371,3 +371,19 @@
     animation: none;
   }
 }
+
+.guide-recover {
+  gap: var(--space-4);
+}
+
+.guide-recover__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.guide-recover__link {
+  color: var(--accent);
+  font-weight: 600;
+}

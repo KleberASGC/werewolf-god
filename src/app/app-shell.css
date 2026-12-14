@@ -64,6 +64,13 @@
   background: var(--surface);
 }
 
+.app-shell-header__release {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .app-shell-header a:focus-visible,
 .app-shell-header select:focus-visible,
 .app-shell-placeholder a:focus-visible {

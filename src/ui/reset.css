@@ -1,6 +1,5 @@
 /*
  * Reset mínimo do novo sistema. Todas as regras são escopadas por [data-theme],
- * então não alteram o app legado.
  */
 
 [data-theme] {

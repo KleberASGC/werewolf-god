@@ -11,6 +11,8 @@ definir as regras, peça a implementação para atualizar o conjunto aprovado,
 o motor, a interface e os testes necessários.
 O campo **Texto impresso na carta** registra a descrição exata exibida no
 componente `ROLE_SUMMARIES` (em `src/content/roles.ts`) do catálogo do aplicativo.
+Os textos de condução privados da interface (despertar, escolhas e lembretes)
+ficam em `CHARACTER_GUIDES`, em `src/guide/character-guides.ts`.
 
 ## Personagens atuais
 

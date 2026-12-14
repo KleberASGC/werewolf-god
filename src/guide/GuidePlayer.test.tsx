@@ -6,7 +6,8 @@ import { resolveNight, startMatch, submitNightCall } from "../domain/match-engin
 import type { MatchPlayer, MatchState } from "../domain/match";
 import { createMatch } from "../domain/match-setup";
 import type { RoleId } from "../domain/ruleset-v1";
-import { getMatch, saveMatch } from "../infrastructure/game-repository";
+import { createGame } from "../domain/game";
+import { deleteGame, getMatch, saveGame, saveMatch } from "../infrastructure/game-repository";
 
 const dom = new JSDOM("<!doctype html><html><head><meta name=\"theme-color\" content=\"#17151C\"></head><body></body></html>", {
   url: "http://localhost/#/guia/teste",
@@ -422,6 +423,48 @@ describe("GuidePlayer", () => {
     assert.equal(heading().textContent, CHARACTER_GUIDES.bodyguard.wake.title);
     assert.ok(screen.getByText(`Passo 4 de 6: ${CHARACTER_GUIDES.bodyguard.wake.title}`));
     await waitFor(() => assert.equal(document.activeElement, heading()));
+  });
+
+  it("mostra o slide de recuperação quando o estado salvo não tem etapa", () => {
+    const night = nightStart();
+    renderDefaultPlayer({ ...night, night: { ...night.night!, nextCallIndex: 99 } });
+
+    assert.equal(heading().textContent, "Não foi possível continuar esta partida");
+    assert.ok(screen.getByRole("button", { name: "Exportar backup" }));
+    assert.equal(screen.getByRole("link", { name: "Voltar à Biblioteca" }).getAttribute("href"), "#/biblioteca");
+    assert.equal(screen.queryByRole("button", { name: "Próximo" }), null);
+    assert.equal((screen.getByRole("button", { name: "Voltar" }) as HTMLButtonElement).disabled, true);
+  });
+
+  it("exporta o backup a partir do slide de recuperação e informa falhas", async () => {
+    const night = nightStart();
+    await saveGame(createGame({ id: night.id, name: night.name, players: night.players, createdAt: "2026-01-01T00:00:00.000Z" }));
+    await saveMatch(night);
+    renderDefaultPlayer({ ...night, night: { ...night.night!, nextCallIndex: 99 } });
+    const originalClick = dom.window.HTMLAnchorElement.prototype.click;
+    const downloads: string[] = [];
+    dom.window.HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement) {
+      downloads.push(this.download);
+    };
+
+    try {
+      fireEvent.click(button("Exportar backup"));
+      await waitFor(() => assert.ok(screen.getByText(/Backup de \d+ partida\(s\) exportado/)));
+      assert.match(downloads[0], /^werewolf-god-backup-\d{4}-\d{2}-\d{2}\.json$/);
+
+      Object.defineProperty(IDBDatabase.prototype, "transaction", {
+        configurable: true,
+        value() {
+          throw new Error("Falha simulada do IndexedDB");
+        },
+      });
+      fireEvent.click(button("Exportar backup"));
+      await waitFor(() => assert.ok(screen.getByText(/Não foi possível exportar o backup: Falha simulada/)));
+    } finally {
+      dom.window.HTMLAnchorElement.prototype.click = originalClick;
+      Object.defineProperty(IDBDatabase.prototype, "transaction", { configurable: true, value: originalTransaction });
+      await deleteGame(night.id);
+    }
   });
 
   it("intercepta o Voltar do sistema sem sair do app", async () => {

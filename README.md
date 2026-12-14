@@ -6,7 +6,7 @@ A versão e o codinome exibidos no aplicativo vêm de `package.json` e são atua
 
 ## Status
 
-Fundação React/TypeScript/Vite, cadastro local e condução de partidas implementados. O motor de domínio v1 valida a configuração, sorteia papéis, conduz e resolve ações noturnas, cronômetro, votação e vitória.
+Fundação React/TypeScript/Vite, cadastro local e condução guiada de partidas implementados. O Guia é a interface padrão da partida: prepara a distribuição, conduz as chamadas noturnas, registra votação e vitória e permite retomada pelo histórico da biblioteca. O motor de domínio v1 valida a configuração, sorteia papéis e resolve ações noturnas e votação.
 
 O progresso é salvo automaticamente no IndexedDB deste navegador e pode ser retomado pela lista de partidas. Cadastros antigos continuam disponíveis para preparação. Durante a discussão, o temporizador continua contando enquanto a página está fechada. Se o salvamento falhar, mantenha a tela aberta e use **Tentar salvar novamente**; sair antes de salvar descarta as últimas alterações.
 

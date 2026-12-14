@@ -24,8 +24,7 @@ Status: ✅ concluído · 🟡 parcial · ⬜ pendente · ⏸ bloqueado por depe
 
 ## Próximos passos liberados
 
-1. **P4-01 (ADV):** integrar o Guia como tela principal da partida atrás da
-   rota, usando os renderers e as telas preparadas nas fases anteriores.
+1. **P5-01 (ECO):** auditoria de acessibilidade da interface guia já consolidada.
 
 ## Fase 0 — Fundações
 
@@ -84,10 +83,10 @@ Status: ✅ concluído · 🟡 parcial · ⬜ pendente · ⏸ bloqueado por depe
 
 | ID | Tarefa | Tam. | Modelo | Depende de | Status |
 |---|---|:---:|---|---|---|
-| P4-01 | Guia como tela da partida, atrás de rota | M | ADV | P2-05…P2-10, P3-03 | ⬜ Pendente |
-| P4-02 | Portar os 22 testes de UI | L | ECO | P4-01 | ⬜ Pendente |
-| P4-03 | Estados inesperados e retomada na UI | S | ADV | P2-11, P4-01 | ⬜ Pendente |
-| P4-04 | Virada de padrão e remoção do legado | M | ECO + revisão ADV | P4-02, P4-03, P3-01…P3-06 | ⬜ Pendente |
+| P4-01 | Guia como tela da partida, atrás de rota | M | ADV | P2-05…P2-10, P3-03 | ✅ Concluído |
+| P4-02 | Portar os 23 testes de UI | L | ECO | P4-01 | ✅ Concluído |
+| P4-03 | Estados inesperados e retomada na UI | S | ADV | P2-11, P4-01 | ✅ Concluído |
+| P4-04 | Virada de padrão e remoção do legado | M | ECO + revisão ADV | P4-02, P4-03, P3-01…P3-06 | ✅ Concluído |
 
 ## Fase 5 — Polimento e validação
 
@@ -352,6 +351,39 @@ Status: ✅ concluído · 🟡 parcial · ⬜ pendente · ⏸ bloqueado por depe
   privado detalhado, Mesa com papéis recolhidos por padrão e reinício protegido
   por T3, que retorna à distribuição após salvar. A saída usa a mesma
   confirmação de segurança do Guia.
+- **P4-01:** `#/guia/:id` já renderizava o `GuidePlayer` (via `GuideRoute`);
+  faltava fechar o fluxo: a distribuição secreta, ao iniciar a noite 1 (T3 e
+  `startMatch` mantidos), agora abre `#/guia/:id` em vez do legado. O legado
+  segue acessível em `#/legacy` e pelos links "Preparar"/"Editar cadastro" da
+  Biblioteca; `#/partida/:id` continua placeholder. `screens.test.tsx` ganhou o
+  teste de aceite: wizard → distribuição → guia → "Fim de jogo", clicando só na
+  UI nova (sem tocar no motor), com `matchMedia` em movimento reduzido e o
+  relógio avançado para contornar a janela anti-toque-duplo de 400 ms.
+- **P4-02:** a cobertura de UI foi distribuída pelas suítes novas:
+  `screens.test.tsx`, `GuidePlayer.test.tsx`, `deck.test.tsx`,
+  `guide-renderers.test.tsx`, `router.test.tsx` e `characters`/`backup`
+  equivalentes cobrem os 23 testes-base: setup, edição de cadastros sem
+  progresso, distribuição, retomada, papéis especiais, votação, vitória,
+  histórico, replay com e sem edição de participantes, backup e rótulo de release. O cabeçalho
+  das telas novas passou a mostrar `v{versão} · {codinome}`; os testes
+  continuam verdes sem alterar as regras verificadas pelo domínio.
+- **P4-03:** `buildGuideDeck` (`src/guide/deck.ts`) devolve o deck normal ou,
+  se o estado não gera slide vivo (ex.: `nextCallIndex` fora da agenda) ou o
+  construtor lança, o slide `recover`, que o `GuidePlayer` exibe no lugar do
+  antigo texto genérico: explica, oferece "Exportar backup" (helper
+  `downloadBackup`, compartilhado com `BackupScreen`) e link para a Biblioteca.
+  `buildDeck`/`getLiveSlide` seguem estritos para o motor e o fuzz. Em
+  `GuideRoute`, progresso corrompido ou falha do IndexedDB ao abrir mantêm
+  "Tentar novamente" e ganharam o link "Abrir backup e importação" (a exportação
+  não funciona com dados inválidos). Testes: deck, `GuidePlayer`, e em
+  `screens.test.tsx` estado sem etapa, registro corrompido, falha de IDB com
+  retomada e matriz de retomada na UI (uma partida fuzz salva em cada fase;
+  o título do guia deve ser o do slide vivo do motor).
+- **P4-04:** o Guia é a interface padrão; `#/partida/:id` redireciona para a
+  experiência do Guia e não existe mais rota legada `#/legacy`. O monólito
+  `src/app/App.tsx`, seus testes e componentes exclusivos, o CSS legado e os
+  links da Biblioteca foram removidos. `CHARACTER_GUIDES` passou a ser o ponto
+  de integração para personagens na skill de implementação.
 
 ## Atualização do roadmap
 

@@ -1,8 +1,6 @@
 /*
  * Design tokens do novo sistema visual (plano §C.2–§C.4, §C.8).
  * Valores de cor por tema ficam em escopos [data-theme]; escalas comuns em :root.
- * Nada aqui se aplica ao app legado (src/app/styles.css) enquanto nenhum elemento
- * tiver o atributo data-theme.
  */
 
 :root {

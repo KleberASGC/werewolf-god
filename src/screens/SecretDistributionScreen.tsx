@@ -4,11 +4,13 @@ import { startMatch } from "../domain/match-engine";
 import type { MatchState } from "../domain/match";
 import { createMatch } from "../domain/match-setup";
 import { ROLE_LABELS, type RoleId } from "../domain/ruleset-v1";
+import { INITIAL_ROLE_COUNTS } from "../content/roles";
 import { GameEditor } from "../app/GameEditor";
 import { errorMessage, getRoleCounts } from "../app/app-helpers";
 import {
   listGames,
   saveGameAndMatch,
+  saveGame,
   saveMatch,
   getMatch,
 } from "../infrastructure/game-repository";
@@ -45,13 +47,12 @@ export function SecretDistributionScreen({
         const savedGame = games.find((item) => item.id === gameId);
         if (!savedGame) {
           setError("A partida não foi encontrada neste dispositivo.");
-        } else if (!savedMatch) {
-          setError("O sorteio desta partida ainda não foi preparado.");
-        } else if (savedMatch.phase !== "prepared") {
+        } else if (savedMatch && savedMatch.phase !== "prepared" && savedMatch.phase !== "finished") {
           setError("Esta distribuição já foi concluída e a partida já começou.");
         } else {
           setGame(savedGame);
           setMatch(savedMatch);
+          setEditing(savedMatch?.phase === "finished");
         }
       })
       .catch((loadError: unknown) => {
@@ -93,10 +94,17 @@ export function SecretDistributionScreen({
     roleCounts?: Record<RoleId, number>,
     restart = false,
   ) {
-    if (!match) return;
+    if (saving) return;
     setError("");
     setSaving(true);
     try {
+      if (!match) {
+        await saveGame(updatedGame);
+        setGame(updatedGame);
+        setEditing(false);
+        return;
+      }
+
       let updatedMatch = match;
       if (restart) {
         updatedMatch = createMatch({
@@ -137,7 +145,31 @@ export function SecretDistributionScreen({
     try {
       const started = startMatch(match);
       await saveMatch(started);
-      window.location.hash = `#/legacy/${encodeURIComponent(gameId)}`;
+      window.location.hash = `#/guia/${encodeURIComponent(gameId)}`;
+    } catch (saveError: unknown) {
+      setError(errorMessage(saveError));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function prepareMatch() {
+    if (!game || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const roleCounts = { ...INITIAL_ROLE_COUNTS };
+      roleCounts.werewolf = 1;
+      roleCounts.villager = Math.max(0, game.players.length - 1);
+      const prepared = createMatch({
+        id: game.id,
+        name: game.name,
+        players: game.players,
+        roleCounts,
+        dayDurationMinutes: 5,
+      });
+      await saveGameAndMatch(game, prepared);
+      setMatch(prepared);
     } catch (saveError: unknown) {
       setError(errorMessage(saveError));
     } finally {
@@ -153,7 +185,7 @@ export function SecretDistributionScreen({
     );
   }
 
-  if (!game || !match) {
+  if (!game) {
     return (
       <main className="outside-screen route-state">
         <Card className="outside-screen__error">
@@ -161,6 +193,41 @@ export function SecretDistributionScreen({
           <p role="alert">{error}</p>
           <a className="outside-screen__link-button" href="#/biblioteca">Voltar à Biblioteca</a>
         </Card>
+      </main>
+    );
+  }
+
+  if (!match) {
+    return (
+      <main className="outside-screen secret-distribution">
+        <header className="outside-screen__heading">
+          <div>
+            <p className="outside-screen__eyebrow">PREPARAÇÃO DA MESA</p>
+            <h1>{editing ? "Editar cadastro" : game.name}</h1>
+            <p>{game.players.length} participantes cadastrados.</p>
+          </div>
+          <a className="outside-screen__text-link" href="#/biblioteca">Voltar à lista</a>
+        </header>
+        {error && <p className="outside-screen__error-message" role="alert">{error}</p>}
+        {editing ? (
+          <section className="secret-distribution__edit">
+            <GameEditor
+              game={game}
+              onCancel={() => setEditing(false)}
+              onSave={saveEdit}
+            />
+          </section>
+        ) : (
+          <Card className="outside-screen__empty">
+            <p>Sorteie os papéis para começar a distribuição secreta.</p>
+            <div className="secret-distribution__secondary-actions">
+              <Button onClick={() => setEditing(true)} variant="secondary">Editar cadastro</Button>
+              <Button disabled={saving} onClick={() => void prepareMatch()}>
+                {saving ? "Preparando..." : "Sortear papéis e preparar esta partida"}
+              </Button>
+            </div>
+          </Card>
+        )}
       </main>
     );
   }
@@ -214,7 +281,7 @@ export function SecretDistributionScreen({
       <header className="outside-screen__heading">
         <div>
           <p className="outside-screen__eyebrow">PREPARAÇÃO DA MESA</p>
-          <h1>Distribuição secreta</h1>
+          <h1>{editing ? "Editar cadastro" : "Distribuição secreta"}</h1>
           <p>{match.name} · {match.players.length} participantes</p>
         </div>
         <a className="outside-screen__text-link" href="#/biblioteca">Voltar à lista</a>
@@ -227,9 +294,16 @@ export function SecretDistributionScreen({
           <GameEditor
             game={game}
             match={match}
-            onCancel={() => setEditing(false)}
+            onCancel={() => {
+              if (match.phase === "finished") {
+                window.location.hash = `#/guia/${encodeURIComponent(gameId)}`;
+              } else {
+                setEditing(false);
+              }
+            }}
             onSave={saveEdit}
-            submitLabel="Salvar partida"
+            restartOnSave={match.phase === "finished"}
+            submitLabel={match.phase === "finished" ? "Salvar e sortear novamente" : "Salvar partida"}
           />
         </section>
       ) : (

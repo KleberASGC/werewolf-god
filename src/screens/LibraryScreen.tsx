@@ -10,10 +10,6 @@ function routeToPrepared(gameId: string): string {
   return `#/distribuicao/${encodeURIComponent(gameId)}`;
 }
 
-function routeToLegacy(gameId: string): string {
-  return `#/legacy/${encodeURIComponent(gameId)}`;
-}
-
 export function LibraryScreen() {
   const { items, status, error, retry, remove } = useLibraryData();
   const [query, setQuery] = useState("");
@@ -131,19 +127,21 @@ export function LibraryScreen() {
                               ? summary.phase === "prepared"
                                 ? routeToPrepared(game.id)
                                 : `#/guia/${encodeURIComponent(game.id)}`
-                              : routeToLegacy(game.id)}
+                              : routeToPrepared(game.id)}
                           >
                             {summary.hasProgress
                               ? summary.phase === "finished" ? "Ver resumo" : "Retomar"
                               : "Preparar"}
                           </a>
                         )}
-                        <a
-                          className="outside-screen__text-link"
-                          href={routeToLegacy(game.id)}
-                        >
-                          Editar cadastro
-                        </a>
+                        {(!summary.hasProgress || summary.phase === "prepared") && (
+                          <a
+                            className="outside-screen__text-link"
+                            href={routeToPrepared(game.id)}
+                          >
+                            Editar cadastro
+                          </a>
+                        )}
                         <ConfirmSheet
                           cancelLabel="Manter partida"
                           confirmLabel={isDeleting ? "Excluindo…" : "Excluir"}

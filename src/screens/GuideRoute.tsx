@@ -67,6 +67,7 @@ export function GuideRoute({ gameId }: { gameId: string }) {
           <h2>{error ? "Não foi possível abrir esta partida" : "Partida indisponível"}</h2>
           <p role={error ? "alert" : undefined}>{error || "Não há progresso disponível para este cadastro."}</p>
           {error && <Button onClick={() => setAttempt((current) => current + 1)} variant="secondary">Tentar novamente</Button>}
+          {error && <a className="outside-screen__text-link" href="#/backup">Abrir backup e importação</a>}
           <a className="outside-screen__text-link" href="#/biblioteca">Voltar à Biblioteca</a>
         </Card>
       )}

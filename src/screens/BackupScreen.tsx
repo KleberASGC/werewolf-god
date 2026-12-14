@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { createBackup, importBackup, parseBackup, type GameBackup } from "../infrastructure/game-repository";
+import { downloadBackup } from "../infrastructure/backup-download";
+import { importBackup, parseBackup, type GameBackup } from "../infrastructure/game-repository";
 import { ConfirmSheet } from "../ui/feedback-components";
 import { Button, Card } from "../ui/primitives";
 import { errorMessage } from "../app/app-helpers";
@@ -16,17 +17,8 @@ export function BackupScreen() {
     setError("");
     setNotice("");
     try {
-      const backup = await createBackup();
-      const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `werewolf-god-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      try {
-        link.click();
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-      setNotice(`Backup de ${backup.games.length} partida(s) exportado. Guarde o arquivo em local seguro.`);
+      const exportedCount = await downloadBackup();
+      setNotice(`Backup de ${exportedCount} partida(s) exportado. Guarde o arquivo em local seguro.`);
     } catch (exportError: unknown) {
       setError(errorMessage(exportError));
     } finally {
