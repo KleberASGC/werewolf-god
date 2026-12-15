@@ -49,7 +49,7 @@ it("renders an accessible radio group and selects with arrow keys and typeahead"
   assert.deepEqual(changes, ["bia", "caio"]);
 });
 
-it("filters by diacritic-insensitive search and keeps unavailable choices collapsed with reasons", () => {
+it("filters by diacritic-insensitive search and shows unavailable choices last with reasons", () => {
   render(
     <ChoiceGrid
       label="Alvo"
@@ -65,14 +65,18 @@ it("filters by diacritic-insensitive search and keeps unavailable choices collap
   assert.equal(screen.queryByRole("radio", { name: /Maria/ }), null);
 
   fireEvent.change(screen.getByRole("searchbox", { name: "Alvo" }), { target: { value: "maria" } });
-  fireEvent.click(screen.getByRole("button", { name: "Mostrar 1 opção indisponível" }));
   const unavailable = screen.getByRole("radio", { name: /Maria/ });
   assert.equal((unavailable as HTMLInputElement).disabled, true);
   assert.ok(screen.getByText("Não pode ser alvo."));
+  assert.equal(screen.queryByRole("button", { name: /opção indisponível/ }), null);
   assert.equal(
     document.getElementById(unavailable.getAttribute("aria-describedby") ?? "")?.textContent,
     "Não pode ser alvo.",
   );
+
+  fireEvent.change(screen.getByRole("searchbox", { name: "Alvo" }), { target: { value: "" } });
+  const choices = screen.getAllByRole("radio");
+  assert.deepEqual(choices.map((choice) => (choice as HTMLInputElement).value), ["joao", "maria"]);
 });
 
 it("enforces the multiple-selection limit and renders 75 choices", () => {

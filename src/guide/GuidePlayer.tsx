@@ -361,12 +361,12 @@ export function GuidePlayer({
               {readOnly && <Chip tone="neutral">Somente leitura</Chip>}
             </div>
             <SlideHeading>{slide.title}</SlideHeading>
+            {session.error && <p className="guide-player__error" role="alert">{session.error}</p>}
+            {body}
             {notice && !readOnly && <AckStrip tone="success">{`Registrado: ${notice}`}</AckStrip>}
             {readOnly && (
               <AckStrip tone="info">Registrado ✓ — não pode ser alterado.</AckStrip>
             )}
-            {session.error && <p className="guide-player__error" role="alert">{session.error}</p>}
-            {body}
           </article>
         </SlideTransition>
       </div>

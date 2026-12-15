@@ -90,9 +90,6 @@ const characterGuides = {
       helper: "Investigue alguém vivo que não seja Vidente; o resultado não revela o papel exato.",
     },
     reveal: "seer",
-    revealScript: [
-      "Faça um “L” com a mão para indicar Lobisomem ou Lycan; balance o indicador para indicar que não é Lobisomem.",
-    ],
   },
   revealer: {
     wake: {

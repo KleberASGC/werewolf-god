@@ -52,7 +52,6 @@ export function ChoiceGrid(props: ChoiceGridProps) {
   const labelId = `${id}-label`;
   const searchId = `${id}-search`;
   const [query, setQuery] = useState("");
-  const [showUnavailable, setShowUnavailable] = useState(false);
   const [focusedValue, setFocusedValue] = useState<string>();
   const [singleValue, setSingleValue] = useState<string | null>(
     props.mode === "multiple" ? null : props.defaultValue ?? null,
@@ -73,9 +72,7 @@ export function ChoiceGrid(props: ChoiceGridProps) {
   );
   const availableOptions = matchingOptions.filter((option) => !option.disabledReason);
   const unavailableOptions = matchingOptions.filter((option) => Boolean(option.disabledReason));
-  const choices = showUnavailable
-    ? [...availableOptions, ...unavailableOptions]
-    : availableOptions;
+  const choices = [...availableOptions, ...unavailableOptions];
   const focusableOptions = choices.filter((option) => {
     if (option.disabledReason) return false;
     return !(
@@ -224,20 +221,6 @@ export function ChoiceGrid(props: ChoiceGridProps) {
           );
         })}
       </div>
-      {unavailableOptions.length > 0 && (
-        <div className="ui-choice-grid__unavailable">
-          <button
-            aria-controls={`${id}-choices`}
-            aria-expanded={showUnavailable}
-            className="ui-choice-grid__disclosure"
-            onClick={() => setShowUnavailable((show) => !show)}
-            type="button"
-          >
-            {showUnavailable ? "Ocultar" : "Mostrar"} {unavailableOptions.length}{" "}
-            {unavailableOptions.length === 1 ? "opção indisponível" : "opções indisponíveis"}
-          </button>
-        </div>
-      )}
       {availableOptions.length === 0 && unavailableOptions.length === 0 && (
         <p className="ui-choice-grid__empty">{noResultsMessage}</p>
       )}

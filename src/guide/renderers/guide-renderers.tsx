@@ -17,6 +17,10 @@ function playerName(match: MatchState, playerId: string): string {
   return match.players.find((player) => player.id === playerId)?.name ?? playerId;
 }
 
+function winningTeamLabel(winner: MatchState["winner"]): string {
+  return winner === "werewolves" ? "Lobisomens" : winner === "villagers" ? "Aldeões" : "não informado";
+}
+
 function scriptLines(slide: Slide) {
   return slide.script?.map((line, index) => <p key={`${index}:${line}`}>{line}</p>);
 }
@@ -100,6 +104,7 @@ function NarrationRenderer({ match, slide }: SlideRenderContext) {
               ))}
             </ul>
           )}
+          {slide.winner && <p>{`Time vencedor: ${winningTeamLabel(slide.winner)}.`}</p>}
         </section>
       )}
     </>
@@ -112,7 +117,10 @@ function WakeRenderer({ match, slide }: SlideRenderContext) {
   return (
     <div className="guide-renderer">
       {slide.script?.length ? (
-        <ScriptCard eyebrow="Diga em voz alta" title={slide.title}>
+        <ScriptCard
+          eyebrow={slide.interaction === "timer" ? "Orientação para o mestre" : "Diga em voz alta"}
+          title={slide.title}
+        >
           {scriptLines(slide)}
         </ScriptCard>
       ) : null}
@@ -453,6 +461,7 @@ function VoteResultRenderer({ match, slide }: SlideRenderContext) {
             {linkedIds.map((playerId) => playerName(match, playerId)).join(", ")} também saiu por causa do vínculo.
           </p>
         )}
+        {slide.winner && <p>{`Time vencedor: ${winningTeamLabel(slide.winner)}.`}</p>}
       </section>
       <section aria-label="Apuração" className="guide-vote-result__tally">
         <h2>Apuração</h2>
@@ -507,7 +516,7 @@ export function describeHistoryEntry(match: MatchState, entry: MatchState["histo
 }
 
 function buildSummaryText(match: MatchState, winningTeam = match.winner): string {
-  const winner = winningTeam === "werewolves" ? "Lobisomens" : winningTeam === "villagers" ? "Vila" : "não informado";
+  const winner = winningTeamLabel(winningTeam);
   return [
     `Werewolf Moderator — ${match.name}`,
     `Vencedor: ${winner}.`,
@@ -520,11 +529,6 @@ function SummaryRenderer(context: SlideRenderContext) {
   const [shareStatus, setShareStatus] = useState("");
   const winner = context.match.winner ?? context.slide.summary?.winner;
   const summary = buildSummaryText(context.match, winner);
-  const winnerLabel = winner === "werewolves"
-    ? "Lobisomens"
-    : winner === "villagers"
-      ? "Vila"
-      : "não informado";
 
   async function shareSummary() {
     try {
@@ -551,7 +555,7 @@ function SummaryRenderer(context: SlideRenderContext) {
         </ScriptCard>
       ) : null}
       <AckStrip className="guide-summary__winner" tone={winner ? "success" : "warning"}>
-        {`Time vencedor: ${winnerLabel}.`}
+        {`Time vencedor: ${winningTeamLabel(winner)}.`}
       </AckStrip>
       <section aria-label="Papéis da partida" className="guide-summary__roles">
         <Button
@@ -971,18 +975,48 @@ function ChooseRenderer(context: SlideRenderContext) {
   if (!role || !guide?.input) {
     return <p role="alert">Não foi possível carregar as opções deste papel.</p>;
   }
+  const callInstructions = (
+    <>
+      {context.slide.script?.length ? (
+        <ScriptCard eyebrow="Chamada da função" title={ROLE_LABELS[role]}>
+          {scriptLines(context.slide)}
+        </ScriptCard>
+      ) : null}
+      {context.slide.sleepingRole && (
+        <p className="guide-renderer__sleeping">
+          {ROLE_LABELS[context.slide.sleepingRole]} volta a dormir.
+        </p>
+      )}
+      {context.slide.members?.length ? (
+        <section aria-label={`Pessoas chamadas: ${ROLE_LABELS[role]}`} className="guide-renderer__people">
+          <h2>Reconheçam-se</h2>
+          <ul aria-label={`${ROLE_LABELS[role]} chamados`}>
+            {context.slide.members.map((playerId) => (
+              <li key={playerId}>{playerName(context.match, playerId)}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
+  );
   if (context.readOnly) {
-    return <RecordedChoice match={context.match} role={role} slide={context.slide} />;
+    return (
+      <div className="guide-renderer guide-choice">
+        {callInstructions}
+        <RecordedChoice match={context.match} role={role} slide={context.slide} />
+      </div>
+    );
   }
 
   const description = describeNightCall(context.match, role, context.payload);
   const slots = description.slots;
+  let choice: ReactNode;
   switch (context.slide.interaction) {
     case "choose-one":
     case "optional": {
       const slot = slots[0];
       if (!slot) return <p role="alert">O espaço de escolha deste papel não está disponível.</p>;
-      return (
+      choice = (
         <OneChoiceRenderer
           context={context}
           role={role}
@@ -990,14 +1024,23 @@ function ChooseRenderer(context: SlideRenderContext) {
           optional={context.slide.interaction === "optional"}
         />
       );
+      break;
     }
     case "choose-two":
-      return <TwoChoiceRenderer context={context} role={role} slots={slots} />;
+      choice = <TwoChoiceRenderer context={context} role={role} slots={slots} />;
+      break;
     case "dual-power":
-      return <WitchChoiceRenderer context={context} slots={slots} />;
+      choice = <WitchChoiceRenderer context={context} slots={slots} />;
+      break;
     default:
       return <p role="alert">O tipo de escolha deste papel não é compatível.</p>;
   }
+  return (
+    <div className="guide-renderer guide-choice">
+      {callInstructions}
+      {choice}
+    </div>
+  );
 }
 
 function RecoverRenderer({ slide }: SlideRenderContext) {
