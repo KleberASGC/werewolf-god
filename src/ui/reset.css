@@ -1,6 +1,13 @@
 /*
- * Reset mínimo do novo sistema. Todas as regras são escopadas por [data-theme],
+ * Reset base do novo sistema; os estilos dependentes do tema ficam em [data-theme].
  */
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
 
 [data-theme] {
   box-sizing: border-box;

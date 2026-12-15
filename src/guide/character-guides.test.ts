@@ -31,7 +31,9 @@ describe("character guides", () => {
     }
 
     const scripts = Object.values(GUIDE_SCRIPTS).flatMap((phase) =>
-      Object.values(phase).flatMap((copy) => [...copy]),
+      Object.values(phase).flatMap((copy) =>
+        typeof copy === "function" ? copy("Acorde as Videntes", "Quem as Videntes investigam?") : [...copy],
+      ),
     );
     for (const text of scripts) assert.ok(sentenceCount(text) <= 2, text);
   });
@@ -65,7 +67,6 @@ describe("character guides", () => {
   });
 
   it("keeps the approved private-information gestures and role-specific reminders", () => {
-    assert.match(CHARACTER_GUIDES.seer.revealScript?.join(" ") ?? "", /“L”.*Lobisomem ou Lycan.*indicador.*não é Lobisomem/);
     assert.match(CHARACTER_GUIDES.mentalist.revealScript?.join(" ") ?? "", /apenas.*mesmo time/);
     assert.match(CHARACTER_GUIDES.cursed.wake.script.join(" "), /discretamente.*antes de chamar os Lobisomens/);
     assert.match(CHARACTER_GUIDES.cupid.wake.notes?.join(" ") ?? "", /não são informados/);

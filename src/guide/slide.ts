@@ -128,7 +128,7 @@ export interface Slide {
   script?: string[];
   interaction: SlideInteraction;
   privateNotes?: SlideNote[];
-  /** Jogadores vivos do papel chamado (slides "wake"). */
+  /** Jogadores vivos do papel chamado na chamada ou escolha noturna. */
   members?: string[];
   /** Papel anterior da sequência, que "volta a dormir" antes desta chamada. */
   sleepingRole?: NightRole;
@@ -144,6 +144,8 @@ export interface Slide {
   vote?: SlideVote;
   /** Desfecho da votação (slide "result"). */
   voteResult?: VoteHistoryEntry;
+  /** Time vencedor anunciado junto ao resultado da noite ou da votação. */
+  winner?: WinningTeam;
   summary?: SlideSummary;
   actions?: SlideAction[];
   /** Presente somente no slide em que o avanço do jogo acontece agora. */

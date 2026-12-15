@@ -4,11 +4,21 @@ export const GUIDE_SCRIPTS = {
   },
   night: {
     sleep: ["A vila vai dormir. Todos fechem os olhos."],
-    silentCall: ["A função chamada permanece em silêncio; ninguém escolhe um alvo."],
-    recap: ["Todos podem acordar. A noite será resolvida agora."],
+    silentCall: (wakeInstruction: string, prompt: string) => [
+      `Finja acordar a função com a chamada “${wakeInstruction}”. Peça a escolha descrita em “${prompt}”, aguarde alguns segundos e passe à próxima função sem registrar uma ação.`,
+    ],
+    exhaustedCall: [
+      "Esta função não tem ações disponíveis nesta noite. Passe à próxima função sem pedir ou registrar uma nova escolha.",
+    ],
+    recap: [
+      "Conclua a noite e siga diretamente para o amanhecer. Acorde a vila somente ao anunciar as notícias e peça que ninguém fale até terminar.",
+    ],
   },
   dawn: {
-    announce: ["Anuncie apenas quem foi eliminado ou que ninguém morreu; não revele papéis nem ações."],
+    announce: [
+      "Amanheceu: acorde a vila e peça que todos permaneçam em silêncio até você terminar de dar as notícias.",
+      "Anuncie quem não sobreviveu à noite ou que ninguém morreu; não revele papéis nem ações.",
+    ],
     private: ["Estas informações são apenas para você; não as anuncie à vila."],
   },
   discussion: {

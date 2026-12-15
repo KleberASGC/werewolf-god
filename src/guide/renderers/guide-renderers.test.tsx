@@ -93,7 +93,15 @@ function renderReveal(match: MatchState, reveal: SlideReveal) {
       title: "Resultado secreto",
       script: reveal.kind === "cursed"
         ? CHARACTER_GUIDES.cursed.wake.script
-        : CHARACTER_GUIDES[reveal.kind].revealScript,
+        : reveal.kind === "seer"
+          ? reveal.result
+            ? [
+                reveal.result.isWerewolf
+                  ? "Faça um “L” com a mão para indicar à Vidente que a pessoa investigada é Lobisomem ou Lycan."
+                  : "Balance o indicador em sinal de “não” para indicar à Vidente que a pessoa investigada não é Lobisomem nem Lycan.",
+              ]
+            : undefined
+          : CHARACTER_GUIDES[reveal.kind].revealScript,
       interaction: "none",
       reveal,
     },
@@ -138,6 +146,24 @@ function renderSlide(
   }));
 }
 
+it("renders silent-call prompts as master instructions, not text to read aloud", () => {
+  const match = fixture(["werewolf", "seer", "villager", "villager", "villager"]);
+  renderSlide(match, {
+    id: "n1:seer:silent",
+    kind: "wake",
+    phase: "night",
+    role: "seer",
+    status: "live",
+    tier: "ack",
+    title: "Chamada silenciosa: Videntes",
+    script: ["Finja acordar a função e aguarde alguns segundos."],
+    interaction: "timer",
+  });
+
+  assert.ok(screen.getByText("Orientação para o mestre"));
+  assert.equal(screen.queryByText("Diga em voz alta"), null);
+});
+
 it("uses the shared call description for single-target eligibility and updates the draft", () => {
   const updates: SlidePayload[] = [];
   const view = renderChoice(originalMatch, "werewolf", "choose-one", {
@@ -145,7 +171,6 @@ it("uses the shared call description for single-target eligibility and updates t
   });
 
   const group = screen.getByRole("radiogroup", { name: "Escolha: vítima" });
-  fireEvent.click(screen.getByRole("button", { name: /Mostrar \d+ opç/ }));
   const ownGroup = within(group).getByRole("radio", { name: "Player 1" }) as HTMLInputElement;
   assert.equal(ownGroup.disabled, true);
   assert.ok(screen.getAllByText("Não pode escolher outro Lobisomem").length > 0);
@@ -257,7 +282,6 @@ it("reveals the second numbered slot after the first selection and prevents dupl
   }));
 
   const second = screen.getByRole("radiogroup", { name: "Escolha: segunda pessoa" });
-  fireEvent.click(screen.getByRole("button", { name: /Mostrar 1 opção indisponível/ }));
   const duplicate = within(second).getByRole("radio", { name: "Player 2" }) as HTMLInputElement;
   assert.equal(duplicate.disabled, true);
   assert.ok(within(second).getByText("Escolha outra pessoa para formar o par"));
@@ -296,9 +320,6 @@ it("renders independent witch powers, respects distinct targets, and supports us
   }));
 
   const elimination = screen.getByRole("radiogroup", { name: "Escolha: eliminar" });
-  fireEvent.click(within(screen.getByRole("region", { name: "Eliminar" })).getByRole("button", {
-    name: /Mostrar \d+ opç/,
-  }));
   assert.equal((within(elimination).getByRole("radio", { name: "Player 3" }) as HTMLInputElement).disabled, true);
   fireEvent.click(within(elimination).getByRole("radio", { name: "Player 4" }));
   assert.equal(updates.at(-1)?.eliminate, "player-4");
@@ -349,6 +370,15 @@ it("renders the Seer result privately, including the werewolf-or-Lycan gesture",
   assert.ok(screen.getByText("Só você vê — não anuncie à vila."));
   assert.ok(screen.getByText((_, element) => element?.textContent === "Player 3 é Lobisomem."));
   assert.ok(screen.getByText(/Lobisomem ou Lycan/));
+});
+
+it("instructs the host to signal no when the Seer did not investigate a werewolf", () => {
+  const match = fixture(["werewolf", "seer", "lycan", "villager", "villager"]);
+  renderReveal(match, { kind: "seer", result: { targetId: "player-4", isWerewolf: false } });
+
+  assert.ok(screen.getByText((_, element) => element?.textContent === "Player 4 não é Lobisomem."));
+  assert.ok(screen.getByText(/Balance o indicador em sinal de “não”/));
+  assert.ok(screen.getByText(/não é Lobisomem nem Lycan/));
 });
 
 it("renders only the Mentalist same-team outcome for the selected pair", () => {
@@ -573,16 +603,37 @@ it("renders the public vote outcome, Cupido deaths, and collapsed tally", () => 
       exiledPlayerId: "player-3",
       linkedEliminatedPlayerIds: ["player-4"],
     },
+    winner: "villagers",
   });
 
   assert.ok(screen.getByText("Player 3 saiu da partida. Não revele o papel."));
   assert.ok(screen.getByText("Player 4 também saiu por causa do vínculo."));
+  assert.ok(screen.getByText("Time vencedor: Aldeões."));
   assert.equal(screen.getByText("Ver votos apurados").closest("details")?.open, false);
   const individualVotes = screen.getByText("Ver votos individuais (privados)");
   assert.equal(individualVotes.closest("details")?.open, false);
   fireEvent.click(individualVotes);
   assert.ok(screen.getByText("Player 1: Votou em Player 3."));
   assert.ok(screen.getByText("Player 2: Anulou o voto."));
+});
+
+it("announces the winner with the public dawn result when the night ends the match", () => {
+  const match = fixture(["werewolf", "villager", "villager", "villager", "villager"]);
+  renderSlide(match, {
+    id: "n1:dawn:announce",
+    kind: "narration",
+    phase: "dawn",
+    status: "live",
+    tier: "info",
+    title: "Amanhecer",
+    script: ["Amanheceu; aguarde as notícias."],
+    interaction: "none",
+    dawn: { announcement: "deaths", eliminatedPlayerIds: ["player-3"] },
+    winner: "werewolves",
+  });
+
+  assert.ok(screen.getByText("Player 3 não sobreviveu à noite."));
+  assert.ok(screen.getByText("Time vencedor: Lobisomens."));
 });
 
 it("renders all annulment outcome variants without identifying a player", () => {
@@ -654,7 +705,7 @@ it("summarizes the winner and history, keeps roles hidden until requested, and o
     summary: { winner: "villagers", round: 1 },
   }, { onReplay: () => { replays += 1; } });
 
-  assert.ok(screen.getByText("Time vencedor: Vila."));
+  assert.ok(screen.getByText("Time vencedor: Aldeões."));
   assert.ok(screen.getByText((_, element) =>
     element?.tagName === "LI" && element.textContent?.startsWith("Noite 1: Player 3 não sobreviveu.")));
   assert.ok(screen.getByText((_, element) =>
@@ -670,7 +721,7 @@ it("summarizes the winner and history, keeps roles hidden until requested, and o
   assert.equal(rolesList.hasAttribute("hidden"), true);
   assert.ok(
     (screen.getByRole("textbox", { name: "Resumo para compartilhar" }) as HTMLTextAreaElement)
-      .value.includes("Vencedor: Vila.") &&
+      .value.includes("Vencedor: Aldeões.") &&
       (screen.getByRole("textbox", { name: "Resumo para compartilhar" }) as HTMLTextAreaElement)
         .value.includes("Player 2 → Player 1"),
   );

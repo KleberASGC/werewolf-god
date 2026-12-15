@@ -829,10 +829,7 @@
   }
 
   .new-match__actions {
-    position: sticky;
-    bottom: 0;
     padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
-    background: var(--bg);
   }
 
   .new-match__role-sheet {

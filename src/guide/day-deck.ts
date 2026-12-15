@@ -65,6 +65,7 @@ function dawnAnnouncement(match: MatchState): DeckEntry["slide"] {
     script: [...GUIDE_SCRIPTS.dawn.announce],
     interaction: "none",
     ...(report ? { dawn: report.public } : {}),
+    ...(match.phase === "finished" && match.winner ? { winner: match.winner } : {}),
   };
 }
 
@@ -207,6 +208,7 @@ function buildResultSlide(match: MatchState): DeckEntry["slide"] {
     script: [...GUIDE_SCRIPTS.voting.result],
     interaction: "none",
     ...(voteResult?.round === match.round ? { voteResult } : {}),
+    ...(match.phase === "finished" && match.winner ? { winner: match.winner } : {}),
   };
 }
 

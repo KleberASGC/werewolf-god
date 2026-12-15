@@ -95,7 +95,9 @@ function buildEntries(match: MatchState): DeckEntry[] {
           ...base,
           tier: "ack",
           title: `Chamada silenciosa: ${ROLE_LABELS[role]}`,
-          script: [...GUIDE_SCRIPTS.night.silentCall],
+          script: description.livingPlayerIds.length === 0
+            ? GUIDE_SCRIPTS.night.silentCall(guide.wake.title, guide.input.prompt)
+            : [...GUIDE_SCRIPTS.night.exhaustedCall],
           interaction: "timer",
           ...(sleepingRole ? { sleepingRole } : {}),
         },
@@ -105,36 +107,25 @@ function buildEntries(match: MatchState): DeckEntry[] {
     }
 
     const recorded = night.actions.find((record) => record.role === role);
-    entries.push(
-      {
-        slide: {
-          id: `${prefix}:${role}:wake`,
-          kind: "wake",
-          ...base,
-          tier: "info",
-          title: guide.wake.title,
-          script: [...guide.wake.script],
-          interaction: "none",
-          members: description.livingPlayerIds,
-          ...(sleepingRole ? { sleepingRole } : {}),
-        },
+    entries.push({
+      slide: {
+        id: `${prefix}:${role}:choose`,
+        kind: "choose",
+        ...base,
+        tier: "decision",
+        title: guide.input.prompt,
+        script: [...guide.wake.script],
+        interaction: chooseInteraction(description),
+        members: description.livingPlayerIds,
+        ...(sleepingRole ? { sleepingRole } : {}),
+        ...(recorded ? { recordedAction: recorded.action } : {}),
       },
-      {
-        slide: {
-          id: `${prefix}:${role}:choose`,
-          kind: "choose",
-          ...base,
-          tier: "decision",
-          title: guide.input.prompt,
-          interaction: chooseInteraction(description),
-          ...(recorded ? { recordedAction: recorded.action } : {}),
-        },
-        commit: createNightCallCommit(match.round, role, index),
-      },
-    );
+      commit: createNightCallCommit(match.round, role, index),
+    });
 
     const revealKind = guide.reveal;
     if (revealKind === "seer") {
+      const result = getSeerResult(match);
       entries.push({
         slide: {
           id: `${prefix}:${role}:reveal`,
@@ -142,9 +133,17 @@ function buildEntries(match: MatchState): DeckEntry[] {
           ...base,
           tier: "ack",
           title: "Resultado da investigação",
-          ...(guide.revealScript ? { script: [...guide.revealScript] } : {}),
+          ...(result
+            ? {
+                script: [
+                  result.isWerewolf
+                    ? "Faça um “L” com a mão para indicar à Vidente que a pessoa investigada é Lobisomem ou Lycan."
+                    : "Balance o indicador em sinal de “não” para indicar à Vidente que a pessoa investigada não é Lobisomem nem Lycan.",
+                ],
+              }
+            : {}),
           interaction: "none",
-          reveal: { kind: "seer", result: getSeerResult(match) },
+          reveal: { kind: "seer", result },
         },
         commit: createSeerResultCommit(match.round, index + 1),
       });

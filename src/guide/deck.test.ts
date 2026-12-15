@@ -59,32 +59,27 @@ describe("night deck", () => {
     const deck = buildDeck(startMatch(createFixture(exampleRoles)));
     assert.deepEqual(ids(deck), [
       "n1:sleep",
-      "n1:werewolf:wake",
       "n1:werewolf:choose",
-      "n1:bodyguard:wake",
       "n1:bodyguard:choose",
-      "n1:witch:wake",
       "n1:witch:choose",
-      "n1:seer:wake",
       "n1:seer:choose",
       "n1:seer:reveal",
-      "n1:cupid:wake",
       "n1:cupid:choose",
       "n1:recap",
     ]);
     assert.deepEqual(deck[0].script, GUIDE_SCRIPTS.night.sleep);
-    assert.equal(deck.find((slide) => slide.id === "n1:werewolf:wake")?.title, CHARACTER_GUIDES.werewolf.wake.title);
+    assert.equal(deck.find((slide) => slide.id === "n1:werewolf:choose")?.title, CHARACTER_GUIDES.werewolf.input?.prompt);
     assert.deepEqual(
-      deck.find((slide) => slide.id === "n1:werewolf:wake")?.script,
+      deck.find((slide) => slide.id === "n1:werewolf:choose")?.script,
       CHARACTER_GUIDES.werewolf.wake.script,
     );
     assert.equal(deck.find((slide) => slide.id === "n1:seer:choose")?.title, CHARACTER_GUIDES.seer.input?.prompt);
     assert.deepEqual(deck.map((slide) => slide.tier), [
-      "info", "info", "decision", "info", "decision", "info", "decision",
-      "info", "decision", "ack", "info", "decision", "irreversible",
+      "info", "decision", "decision", "decision", "decision", "ack", "decision", "irreversible",
     ]);
-    assert.equal(deck.find((slide) => slide.id === "n1:bodyguard:wake")?.sleepingRole, "werewolf");
+    assert.equal(deck.find((slide) => slide.id === "n1:bodyguard:choose")?.sleepingRole, "werewolf");
     assert.equal(deck[1].sleepingRole, undefined);
+    assert.deepEqual(deck.find((slide) => slide.id === "n1:werewolf:choose")?.members, ["player-1"]);
   });
 
   it("cobre os 10 papéis noturnos com a interação certa", () => {
@@ -124,15 +119,15 @@ describe("night deck", () => {
   it("marca passado, vivo e futuro e deixa o commit só no slide atual", () => {
     const start = startMatch(createFixture(exampleRoles));
     const live = buildDeck(start).filter((slide) => slide.status === "live");
-    assert.deepEqual(ids(live), ["n1:sleep", "n1:werewolf:wake", "n1:werewolf:choose"]);
+    assert.deepEqual(ids(live), ["n1:sleep", "n1:werewolf:choose"]);
     assert.deepEqual(buildDeck(start).filter((slide) => slide.commit).map((slide) => slide.id), ["n1:werewolf:choose"]);
 
     const next = getLiveSlide(start, 99)!.commit!.run(start, { target: "player-2" });
     const deck = buildDeck(next);
     assert.deepEqual(deck.filter((slide) => slide.status === "past").map((slide) => slide.id), [
-      "n1:sleep", "n1:werewolf:wake", "n1:werewolf:choose",
+      "n1:sleep", "n1:werewolf:choose",
     ]);
-    assert.deepEqual(ids(deck.filter((slide) => slide.status === "live")), ["n1:bodyguard:wake", "n1:bodyguard:choose"]);
+    assert.deepEqual(ids(deck.filter((slide) => slide.status === "live")), ["n1:bodyguard:choose"]);
     assert.deepEqual(deck.find((slide) => slide.id === "n1:werewolf:choose")?.recordedAction, {
       kind: "werewolf-attack",
       targetId: "player-2",
@@ -143,7 +138,7 @@ describe("night deck", () => {
   it("limita o cursor local aos slides vivos", () => {
     const start = startMatch(createFixture(exampleRoles));
     assert.equal(getLiveSlide(start)?.id, "n1:sleep");
-    assert.equal(getLiveSlide(start, 1)?.id, "n1:werewolf:wake");
+    assert.equal(getLiveSlide(start, 1)?.id, "n1:werewolf:choose");
     assert.equal(getLiveSlide(start, 50)?.id, "n1:werewolf:choose");
     assert.equal(getLiveSlide(start, -3)?.id, "n1:sleep");
   });
@@ -176,7 +171,7 @@ describe("night deck", () => {
     const night = startNextNight(ready);
 
     const deck = buildDeck(night);
-    assert.deepEqual(ids(deck).slice(0, 3), ["n2:sleep", "n2:cursed:awaken", "n2:werewolf:wake"]);
+    assert.deepEqual(ids(deck).slice(0, 3), ["n2:sleep", "n2:cursed:awaken", "n2:werewolf:choose"]);
     assert.deepEqual(deck[1].reveal, { kind: "cursed", playerIds: ["player-2"] });
     assert.equal(getLiveSlide(night, 99)?.id, "n2:cursed:awaken");
 
@@ -201,9 +196,11 @@ describe("night deck", () => {
     assert.deepEqual(ids(noLivingDeck).filter((id) => id.includes(":seer:")), ["n1:seer:silent"]);
     assert.equal(noLivingDeck.find((slide) => slide.id === "n1:seer:silent")?.members, undefined);
     assert.equal(noLivingDeck.find((slide) => slide.id === "n1:seer:silent")?.interaction, "timer");
+    assert.match(noLivingDeck.find((slide) => slide.id === "n1:seer:silent")?.script?.join(" ") ?? "", /Finja acordar.*Acorde.*escolha/);
 
     const exhaustedDeck = buildDeck(exhausted);
     assert.deepEqual(ids(exhaustedDeck).filter((id) => id.includes(":priest:")), ["n1:priest:silent"]);
+    assert.match(exhaustedDeck.find((slide) => slide.id === "n1:priest:silent")?.script?.join(" ") ?? "", /não tem ações disponíveis/);
 
     const finished = playNight(exhausted);
     assert.equal(finished.phase !== "night", true);
@@ -242,7 +239,7 @@ describe("night deck", () => {
       if (slide.id === "n1:seer:reveal") {
         assert.equal(slide.reveal?.kind, "seer");
         assert.equal(slide.reveal?.kind === "seer" && slide.reveal.result !== undefined, true);
-        assert.deepEqual(slide.script, CHARACTER_GUIDES.seer.revealScript);
+        assert.match(slide.script?.join(" ") ?? "", /“L”.*Lobisomem ou Lycan/);
       }
       if (slide.id === "n1:mentalist:reveal") {
         assert.deepEqual(slide.script, CHARACTER_GUIDES.mentalist.revealScript);
@@ -251,6 +248,23 @@ describe("night deck", () => {
     }
     assert.ok(seen.includes("n1:seer:reveal") && seen.includes("n1:mentalist:reveal"));
     assert.equal(match.phase, "dawn");
+  });
+
+  it("adapta o gesto secreto da Vidente ao resultado investigado", () => {
+    let match = startMatch(createFixture(["werewolf", "seer", "villager", "villager", "villager"]));
+    const werewolves = getLiveSlide(match, 99)!;
+    match = werewolves.commit!.run(match, { target: "player-3" });
+
+    const seer = getLiveSlide(match, 99)!;
+    match = seer.commit!.run(match, { target: "player-4" });
+
+    const reveal = getLiveSlide(match, 99)!;
+    assert.equal(reveal.id, "n1:seer:reveal");
+    assert.deepEqual(reveal.reveal, {
+      kind: "seer",
+      result: { targetId: "player-4", isWerewolf: false },
+    });
+    assert.match(reveal.script?.join(" ") ?? "", /Balance o indicador em sinal de “não”/);
   });
 
   it("resolve a noite pelo motor e guarda o lembrete do Conjurador", () => {
@@ -533,6 +547,7 @@ describe("day deck", () => {
     assert.deepEqual(ids(deck), ["n1:dawn:announce", "end:summary"]);
     assert.ok(deck.every((slide) => slide.status === "live" && !slide.commit));
     assert.deepEqual(deck[1].summary, { round: 1, winner: "werewolves" });
+    assert.equal(deck[0].winner, "werewolves");
     assert.equal(getLiveSlide(finished, 0)?.id, "n1:dawn:announce");
     assert.equal(getLiveSlide(finished, 9)?.id, "end:summary");
   });
@@ -549,6 +564,7 @@ describe("day deck", () => {
     assert.deepEqual(ids(deck), ["n1:result", "end:summary"]);
     assert.equal(deck[0].voteResult?.exiledPlayerId, "player-1");
     assert.equal(deck[0].tier, "info");
+    assert.equal(deck[0].winner, "villagers");
     assert.deepEqual(deck[1].summary, { round: 1, winner: "villagers" });
   });
 });

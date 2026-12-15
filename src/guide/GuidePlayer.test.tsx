@@ -235,10 +235,11 @@ describe("GuidePlayer", () => {
   it("mostra a fala, o grupo chamado e quem volta a dormir", async () => {
     renderDefaultPlayer(afterWerewolf());
 
-    assert.equal(heading().textContent, CHARACTER_GUIDES.bodyguard.wake.title);
+    assert.equal(heading().textContent, CHARACTER_GUIDES.bodyguard.input?.prompt);
+    assert.ok(screen.getByText(CHARACTER_GUIDES.bodyguard.wake.script[0]));
     assert.ok(screen.getByText("Lobisomem volta a dormir."));
-    assert.ok(screen.getByRole("list", { name: "Guarda-costas chamados" }));
-    assert.ok(screen.getByText("Player 2"));
+    const calledPlayers = screen.getByRole("list", { name: "Guarda-costas chamados" });
+    assert.ok(within(calledPlayers).getByText("Player 2"));
     await settle();
   });
 
@@ -298,7 +299,7 @@ describe("GuidePlayer", () => {
     const start = afterWerewolf();
     const { seen } = renderPlayer(start);
 
-    assert.equal(heading().textContent, CHARACTER_GUIDES.bodyguard.wake.title);
+    assert.equal(heading().textContent, CHARACTER_GUIDES.bodyguard.input?.prompt);
     fireEvent.click(button("Voltar"));
     assert.equal(heading().textContent, CHARACTER_GUIDES.werewolf.input?.prompt);
     assert.ok(screen.getByText("Somente leitura"));
@@ -306,7 +307,7 @@ describe("GuidePlayer", () => {
     assert.equal(screen.queryByRole("button", { name: "Escolher Player 3" }), null);
 
     fireEvent.click(button("Próximo"));
-    assert.equal(heading().textContent, CHARACTER_GUIDES.bodyguard.wake.title);
+    assert.equal(heading().textContent, CHARACTER_GUIDES.bodyguard.input?.prompt);
     assert.equal(seen.match, start);
     assert.equal(button("Voltar").disabled, false);
   });
@@ -315,7 +316,6 @@ describe("GuidePlayer", () => {
     const start = nightStart();
     const { seen } = renderPlayer(start);
 
-    fireEvent.click(button("Próximo"));
     fireEvent.click(button("Próximo"));
     assert.equal(heading().textContent, CHARACTER_GUIDES.werewolf.input?.prompt);
     assert.equal(button("Confirmar").disabled, true);
@@ -335,9 +335,14 @@ describe("GuidePlayer", () => {
     dialog = await screen.findByRole("dialog", { name: "Confirmar decisão" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));
 
-    await waitFor(() => assert.equal(heading().textContent, CHARACTER_GUIDES.bodyguard.wake.title));
+    await waitFor(() => assert.equal(heading().textContent, CHARACTER_GUIDES.bodyguard.input?.prompt));
     assert.equal(seen.match?.night?.actions.length, 1);
-    assert.ok(screen.getByText(/Registrado: .*Player 3/));
+    const notice = screen.getByText(/Registrado: .*Player 3/);
+    const nextCallChoice = screen.getByRole("button", { name: "Escolher Player 3" });
+    assert.notEqual(
+      nextCallChoice.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
+      0,
+    );
     await settle();
     assert.equal((await getMatch("guide-player"))?.night?.actions.length, 1);
   });
@@ -346,7 +351,6 @@ describe("GuidePlayer", () => {
     const start = nightStart();
     renderDefaultPlayer(start);
 
-    fireEvent.click(button("Próximo"));
     fireEvent.click(button("Próximo"));
     assert.equal(heading().textContent, CHARACTER_GUIDES.werewolf.input?.prompt);
     fireEvent.click(screen.getByRole("radio", { name: "Player 3" }));
@@ -357,7 +361,7 @@ describe("GuidePlayer", () => {
     assert.ok(within(dialog).getByText(/Player 3/));
     fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));
 
-    await waitFor(() => assert.equal(heading().textContent, CHARACTER_GUIDES.bodyguard.wake.title));
+    await waitFor(() => assert.equal(heading().textContent, CHARACTER_GUIDES.bodyguard.input?.prompt));
     await settle();
     const saved = await getMatch("guide-player");
     assert.deepEqual(saved?.night?.actions[0], {
@@ -375,8 +379,6 @@ describe("GuidePlayer", () => {
     );
     renderDefaultPlayer(afterAttack);
 
-    assert.equal(heading().textContent, CHARACTER_GUIDES.witch.wake.title);
-    fireEvent.click(button("Próximo"));
     assert.equal(heading().textContent, CHARACTER_GUIDES.witch.input?.prompt);
     fireEvent.click(within(screen.getByRole("region", { name: "Proteger" })).getByRole("radio", { name: "Player 4" }));
     fireEvent.click(within(screen.getByRole("region", { name: "Eliminar" })).getByRole("radio", { name: "Player 5" }));
@@ -420,8 +422,8 @@ describe("GuidePlayer", () => {
 
     renderPlayer(stored);
 
-    assert.equal(heading().textContent, CHARACTER_GUIDES.bodyguard.wake.title);
-    assert.ok(screen.getByText(`Passo 4 de 6: ${CHARACTER_GUIDES.bodyguard.wake.title}`));
+    assert.equal(heading().textContent, CHARACTER_GUIDES.bodyguard.input?.prompt);
+    assert.ok(screen.getByText(`Passo 3 de 4: ${CHARACTER_GUIDES.bodyguard.input?.prompt}`));
     await waitFor(() => assert.equal(document.activeElement, heading()));
   });
 
@@ -543,7 +545,7 @@ describe("GuidePlayer", () => {
     await waitFor(() => assert.equal(requests, 1));
 
     fireEvent.keyDown(document.body, { key: "ArrowRight" });
-    assert.equal(heading().textContent, CHARACTER_GUIDES.werewolf.wake.title);
+    assert.equal(heading().textContent, CHARACTER_GUIDES.werewolf.input?.prompt);
     fireEvent.keyDown(document.body, { key: "ArrowLeft" });
     assert.equal(heading().textContent, "A vila vai dormir");
 
